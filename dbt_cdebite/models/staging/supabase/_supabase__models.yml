@@ -1,0 +1,462 @@
+version: 2
+
+models:
+  # ------------------------------------------------------
+  # Couriers
+  # ------------------------------------------------------
+
+  - name: stg_supabase__couriers
+    description: >
+      Cleaned and deduplicated courier records from Supabase.
+      Retains the latest observed record per courier.
+      Expected grain is one record per courier.
+
+    columns:
+      - name: courier_id
+        description: Unique business identifier for each courier.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: full_name
+        description: Full name of the courier.
+
+      - name: phone_number
+        description: >
+          Standardized courier phone number with formatting
+          characters removed and international prefixes normalized
+          where available.
+
+      - name: phone_extension
+        description: >
+          Phone extension extracted from the original
+          courier phone number, where available.
+
+      - name: city
+        description: Standardized city in which the courier operates.
+
+      - name: vehicle_type
+        description: Standardized type of vehicle used by the courier.
+
+      - name: created_at
+        description: Timestamp when the courier record was created.
+
+      - name: _airbyte_extracted_at
+        description: Timestamp when Airbyte extracted the record.
+
+      - name: _source_filename
+        description: Path of the source Parquet file.
+
+      - name: _warehouse_scan_started_at
+        description: Timestamp when Snowflake started scanning the source file.
+
+  # ------------------------------------------------------
+  # Restaurants
+  # ------------------------------------------------------
+
+  - name: stg_supabase__restaurants
+    description: >
+      Cleaned and deduplicated restaurant records from Supabase.
+      Retains the latest observed version of each restaurant
+      based on its updated timestamp.
+      Expected grain is one record per restaurant.
+
+    columns:
+      - name: restaurant_id
+        description: Unique business identifier for each restaurant.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: restaurant_name
+        description: >
+          Restaurant name with the trailing numeric suffix removed.
+
+      - name: restaurant_number
+        description: >
+          Numeric suffix extracted from the original restaurant name.
+          Its business meaning has not been confirmed.
+
+      - name: street_address
+        description: Street address of the restaurant.
+
+      - name: city
+        description: Standardized city in which the restaurant operates.
+
+      - name: cuisine_type
+        description: Standardized cuisine category of the restaurant.
+
+      - name: latitude
+        description: Geographic latitude of the restaurant.
+
+      - name: longitude
+        description: Geographic longitude of the restaurant.
+
+      - name: avg_prep_time_mins
+        description: Average order preparation time in minutes.
+
+      - name: is_active
+        description: Indicates whether the restaurant is active.
+
+      - name: created_at
+        description: Timestamp when the restaurant record was created.
+
+      - name: updated_at
+        description: Timestamp when the restaurant record was last updated.
+
+      - name: _airbyte_extracted_at
+        description: Timestamp when Airbyte extracted the record.
+
+      - name: _source_filename
+        description: Path of the source Parquet file.
+
+      - name: _warehouse_scan_started_at
+        description: Timestamp when Snowflake started scanning the source file.
+
+  # ------------------------------------------------------
+  # Users
+  # ------------------------------------------------------
+
+  - name: stg_supabase__users
+    description: >
+      Cleaned and deduplicated customer account records from Supabase.
+      Retains the latest observed version of each user
+      based on its updated timestamp.
+      Expected grain is one record per user.
+
+    columns:
+      - name: user_id
+        description: Unique business identifier for each user.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: full_name
+        description: Full name of the user.
+
+      - name: email
+        description: >
+          Standardized email address with leading and trailing
+          whitespace removed and characters converted to lowercase.
+        data_tests:
+          - unique
+
+      - name: phone_number
+        description: >
+          Standardized user phone number with formatting
+          characters removed and international prefixes normalized
+          where available.
+
+      - name: phone_extension
+        description: >
+          Phone extension extracted from the original
+          user phone number, where available.
+
+      - name: city
+        description: Standardized city associated with the user.
+
+      - name: account_status
+        description: >
+          Standardized account status indicating the current
+          observed state of the user account.
+
+      - name: signup_at
+        description: Timestamp when the user account was created.
+
+      - name: updated_at
+        description: Timestamp when the user account was last updated.
+
+      - name: _airbyte_extracted_at
+        description: Timestamp when Airbyte extracted the record.
+
+      - name: _source_filename
+        description: Path of the source Parquet file.
+
+      - name: _warehouse_scan_started_at
+        description: Timestamp when Snowflake started scanning the source file.
+
+  # ------------------------------------------------------
+  # Orders
+  # ------------------------------------------------------
+  - name: stg_supabase__orders
+    description: >
+      Cleaned and deduplicated customer orders from Supabase.
+      Retains the latest observed version of each order
+      based on its updated timestamp.
+      Expected grain is one record per order.
+
+    columns:
+      - name: order_id
+        description: Unique business identifier for each order.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: user_id
+        description: Identifier of the customer who placed the order.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_supabase__users')
+                field: user_id
+
+      - name: restaurant_id
+        description: Identifier of the restaurant fulfilling the order.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_supabase__restaurants')
+                field: restaurant_id
+
+      - name: courier_id
+        description: >
+          Identifier of the courier assigned to the order.
+          May be null before courier assignment.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_supabase__couriers')
+                field: courier_id
+
+      - name: order_status
+        description: Current observed lifecycle status of the order.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - Placed
+                  - Preparing
+                  - Picked Up
+                  - Delivered
+                  - Cancelled
+
+      - name: promo_code
+        description: Standardized promotional code applied to the order.
+
+      - name: subtotal_amount
+        description: Order amount before delivery fees and discounts.
+        data_tests:
+          - not_null
+
+      - name: delivery_fee
+        description: Delivery fee charged for the order.
+        data_tests:
+          - not_null
+
+      - name: discount_amount
+        description: Discount applied to the order.
+        data_tests:
+          - not_null
+
+      - name: total_amount
+        description: >
+          Final order amount after adding delivery fees
+          and subtracting discounts.
+        data_tests:
+          - not_null
+
+      - name: delivery_latitude
+        description: Latitude of the delivery location.
+
+      - name: delivery_longitude
+        description: Longitude of the delivery location.
+
+      - name: placed_at
+        description: Timestamp when the customer placed the order.
+        data_tests:
+          - not_null
+
+      - name: preparing_at
+        description: Timestamp when order preparation began.
+
+      - name: picked_up_at
+        description: Timestamp when the courier picked up the order.
+
+      - name: delivered_at
+        description: Timestamp when the order was delivered.
+
+      - name: cancelled_at
+        description: Timestamp when the order was cancelled.
+
+      - name: updated_at
+        description: Timestamp when the order was last updated.
+        data_tests:
+          - not_null
+
+      - name: _airbyte_extracted_at
+        description: Timestamp when Airbyte extracted the record.
+
+      - name: _source_filename
+        description: Path of the source Parquet file.
+
+      - name: _warehouse_scan_started_at
+        description: Timestamp when Snowflake started scanning the source file.
+
+  # ------------------------------------------------------
+  # Order Items
+  # ------------------------------------------------------
+  - name: stg_supabase__order_items
+    description: >
+      Cleaned and deduplicated order line items from Supabase.
+      Retains the latest observed version of each order item
+      based on its extraction timestamp.
+      Expected grain is one record per order item.
+
+    columns:
+      - name: order_item_id
+        description: Unique business identifier for each order item.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: order_id
+        description: Identifier of the parent order.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_supabase__orders')
+                field: order_id
+
+      - name: item_name
+        description: Standardized name of the ordered item.
+        data_tests:
+          - not_null
+
+      - name: item_category
+        description: Standardized category of the ordered item.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - Main
+                  - Side
+                  - Dessert
+                  - Drink
+
+      - name: quantity
+        description: Number of units purchased for the order item.
+        data_tests:
+          - not_null
+
+      - name: unit_price
+        description: Monetary price per unit of the ordered item.
+        data_tests:
+          - not_null
+
+      - name: line_total
+        description: >
+          Total monetary amount for the order item,
+          calculated as quantity multiplied by unit price.
+        data_tests:
+          - not_null
+
+      - name: created_at
+        description: Timestamp when the order item was created.
+        data_tests:
+          - not_null
+
+      - name: _airbyte_extracted_at
+        description: Timestamp when Airbyte extracted the record.
+
+      - name: _source_filename
+        description: Path of the source Parquet file.
+
+      - name: _warehouse_scan_started_at
+        description: Timestamp when Snowflake started scanning the source file.
+
+  # ------------------------------------------------------
+  # Payments
+  # ------------------------------------------------------
+  - name: stg_supabase__payments
+    description: >
+      Cleaned and deduplicated payment attempts from Supabase.
+      Retains the latest observed version of each payment
+      based on its updated timestamp.
+      Expected grain is one record per payment attempt.
+
+    columns:
+      - name: payment_id
+        description: Unique identifier for each payment attempt.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: order_id
+        description: Identifier of the order associated with the payment.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_supabase__orders')
+                field: order_id
+
+      - name: provider_txn_ref
+        description: Transaction reference assigned by the payment provider.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: payment_method
+        description: Standardized payment method used for the transaction.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - Card
+                  - Bank Transfer
+                  - Cash On Delivery
+                  - Wallet
+
+      - name: payment_status
+        description: Outcome of the payment attempt.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - Succeeded
+                  - Failed
+
+      - name: currency
+        description: Currency in which the payment amount is denominated.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - EUR
+
+      - name: amount
+        description: Monetary amount associated with the payment attempt.
+        data_tests:
+          - not_null
+
+      - name: attempt_number
+        description: Sequential payment attempt number for the order.
+        data_tests:
+          - not_null
+
+      - name: created_at
+        description: Timestamp when the payment attempt was created.
+        data_tests:
+          - not_null
+
+      - name: updated_at
+        description: Timestamp when the payment record was last updated.
+        data_tests:
+          - not_null
+
+      - name: _airbyte_extracted_at
+        description: Timestamp when Airbyte extracted the record.
+
+      - name: _source_filename
+        description: Path of the source Parquet file.
+
+      - name: _warehouse_scan_started_at
+        description: Timestamp when Snowflake started scanning the source file.

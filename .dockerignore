@@ -1,0 +1,39 @@
+# Git metadata
+.git/
+.gitignore
+
+# Environment secrets
+**/.env
+**/.env.*
+
+# Infrastructure and Terraform files
+infra/
+**/.terraform/
+**/*.tfstate
+**/*.tfstate.*
+**/*.tfplan
+**/*.tfvars
+**/*.tfvars.json
+
+# Private keys and credentials
+**/*.pem
+**/*.p8
+**/*.key
+**/.aws/
+**/.snowflake/
+**/profiles.yml
+
+# Python virtual environments and caches
+**/.venv/
+**/__pycache__/
+**/*.pyc
+**/.pytest_cache/
+**/.ruff_cache/
+
+# Airflow runtime logs
+airflow/logs/
+
+# dbt generated artifacts
+dbt_cdebite/target/
+dbt_cdebite/logs/
+dbt_cdebite/dbt_packages/

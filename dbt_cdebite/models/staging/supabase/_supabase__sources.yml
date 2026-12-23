@@ -1,0 +1,67 @@
+version: 2
+
+sources:
+  - name: supabase
+    description: >
+      Operational data extracted from the Supabase PostgreSQL
+      database through Airbyte, landed in Amazon S3 as Parquet,
+      and loaded into Snowflake RAW tables.
+
+    database: CDEBYTE
+    schema: RAW
+
+    tables:
+      # ------------------------------------------------------
+      # Full-snapshot extraction tables
+      # ------------------------------------------------------
+
+      - name: couriers
+        identifier: SUPABASE_COURIERS
+        description: Courier master records.
+
+        config:
+          loaded_at_field: _AIRBYTE_EXTRACTED_AT
+          freshness:
+            warn_after:
+              count: 26
+              period: hour
+            error_after:
+              count: 48
+              period: hour
+
+      - name: order_items
+        identifier: SUPABASE_ORDER_ITEMS
+        description: Individual line items associated with orders.
+
+        config:
+          loaded_at_field: _AIRBYTE_EXTRACTED_AT
+          freshness:
+            warn_after:
+              count: 26
+              period: hour
+            error_after:
+              count: 48
+              period: hour
+
+      # ------------------------------------------------------
+      # Incremental extraction tables
+      # ------------------------------------------------------
+      # Record-based freshness checks are deferred because
+      # successful incremental extractions may return no
+      # new or updated records.
+
+      - name: orders
+        identifier: SUPABASE_ORDERS
+        description: Customer order and delivery records.
+
+      - name: payments
+        identifier: SUPABASE_PAYMENTS
+        description: Payment transaction records associated with orders.
+
+      - name: restaurants
+        identifier: SUPABASE_RESTAURANTS
+        description: Restaurant master records.
+
+      - name: users
+        identifier: SUPABASE_USERS
+        description: Customer account records.

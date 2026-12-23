@@ -1,0 +1,38 @@
+version: 2
+
+sources:
+  - name: google_sheets
+    description: >
+      Business operational data extracted from Google Sheets
+      through Airbyte, landed in Amazon S3 as Parquet,
+      and loaded into Snowflake RAW tables.
+
+    database: CDEBYTE
+    schema: RAW
+
+    config:
+      loaded_at_field: _AIRBYTE_EXTRACTED_AT
+      freshness:
+        warn_after:
+          count: 26
+          period: hour
+        error_after:
+          count: 48
+          period: hour
+
+    tables:
+      - name: courier_shifts_incentives
+        identifier: GOOGLE_SHEETS_COURIER_SHIFTS_INCENTIVES
+        description: Courier shifts and incentive information.
+
+      - name: marketing_campaigns_promos
+        identifier: GOOGLE_SHEETS_MARKETING_CAMPAIGNS_PROMOS
+        description: Marketing campaigns and promotional information.
+
+      - name: restaurant_commission_contracts
+        identifier: GOOGLE_SHEETS_RESTAURANT_COMMISSION_CONTRACTS
+        description: Restaurant commission and contractual information.
+
+      - name: support_refunds_disputes
+        identifier: GOOGLE_SHEETS_SUPPORT_REFUNDS_DISPUTES
+        description: Customer support, refunds and dispute records.

@@ -1,0 +1,20 @@
+version: 2
+
+sources:
+  - name: clickstream
+    description: >
+      Application events and courier GPS data copied from
+      the source Amazon S3 bucket into the raw data lake
+      through Airflow and loaded into Snowflake RAW tables.
+
+    database: CDEBYTE
+    schema: RAW
+
+    tables:
+      - name: app_events
+        identifier: CLICKSTREAM_APP_EVENTS
+        description: Application events capturing user interactions.
+
+      - name: driver_gps_pings
+        identifier: CLICKSTREAM_DRIVER_GPS_PINGS
+        description: Courier GPS location and movement records.

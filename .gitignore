@@ -1,0 +1,33 @@
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Terraform working directory
+.terraform/
+
+# Terraform state and plan files
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+*.tfvars.json
+
+# Private keys
+*.pem
+*.p8
+*.key
+
+# Python virtual environments and caches
+.venv/
+__pycache__/
+*.pyc
+
+# Airflow runtime logs
+airflow/logs/
+
+# dbt local connection configuration
+dbt_cdebite/profiles.yml
+airflow/config/airflow.cfg
+
+dbt_cdebite/.user.yml
