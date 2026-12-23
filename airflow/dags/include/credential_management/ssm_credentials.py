@@ -1,3 +1,7 @@
+# Retrieves and deserializes credentials from AWS SSM Parameter Store
+# using Airflow's SsmHook, avoiding hardcoded secrets.
+# Includes a validation test for Supabase PostgreSQL credentials.
+
 import json
 import logging
 

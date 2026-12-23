@@ -1,3 +1,7 @@
+# Extracts tabular data from Google Sheets using Airflow's GSheetsHook.
+# Authenticates through a configured Google Cloud connection and
+# returns the specified worksheet range for downstream processing.
+
 import logging
 
 logger = logging.getLogger(__name__)

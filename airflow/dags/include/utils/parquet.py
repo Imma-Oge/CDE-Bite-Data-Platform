@@ -1,3 +1,9 @@
+# Serializes data extracted from Google Sheets into Parquet format.
+# Preserves source columns as strings and applies Snappy compression
+# before uploading the serialized data to the S3 raw layer.
+
+import logging
+
 import logging
 
 logger = logging.getLogger(__name__)

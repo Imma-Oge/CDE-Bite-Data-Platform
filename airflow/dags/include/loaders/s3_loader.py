@@ -1,3 +1,7 @@
+# Loads serialized Google Sheets data into the S3 raw layer
+# as Parquet files using Airflow's S3Hook.
+# Also provides a reusable S3 connectivity test.
+
 import logging
 
 logger = logging.getLogger(__name__)

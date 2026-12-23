@@ -1,3 +1,8 @@
+# Defines an Airflow DAG for loading clickstream data from s3 data-lake into Snowflake RAW layer
+# By submitting SQL scripts to Snowflake for each clickstream dataset, it ensures that the data is ingested into the appropriate tables.
+
+
+
 from pendulum import datetime
 
 from airflow.sdk import DAG

@@ -1,3 +1,7 @@
+# This script defines an Airflow DAG for validating Snowflake connectivity,
+# external S3 stage access, and Parquet file readability.
+# Enforces sequential validation before checking all three data sources.
+
 from datetime import datetime
 
 from airflow.sdk import DAG, task

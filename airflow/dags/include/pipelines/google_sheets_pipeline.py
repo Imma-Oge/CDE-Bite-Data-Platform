@@ -1,3 +1,7 @@
+# Coordinates the end-to-end ingestion of Google Sheets data into S3.
+# Integrates extraction, structural validation, metadata enrichment,
+# Parquet serialization, and loading into the raw data lake.
+
 import logging
 
 from include.extractors.google_sheets import extract_google_sheet

@@ -1,3 +1,8 @@
+# This script manages persistent ingestion state i S3 data-lake to support incremental Supabase PostgreSQL data extraction.
+# Stores and retrieves watermark information across pipeline runs
+# and provides a test for state persistence and retrieval.
+
+
 import json
 import logging
 

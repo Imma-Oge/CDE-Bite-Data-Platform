@@ -1,3 +1,9 @@
+
+# This script defines an Airflow DAG for loading Supabase Parquet data from S3 data-lake into the Snowflake RAW schema.
+# By submitting SQL scripts to Snowflake for each Supabase dataset, it ensures that the data is ingested into the appropriate tables.
+
+
+
 from datetime import datetime
 
 from airflow.sdk import DAG

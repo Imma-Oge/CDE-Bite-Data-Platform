@@ -1,3 +1,7 @@
+# Establishes a secure connection to the Supabase PostgreSQL database
+# using credentials retrieved from AWS SSM Parameter Store.
+# Initializes an Airflow PostgresHook and verifies database connectivity.
+
 import json
 import logging
 

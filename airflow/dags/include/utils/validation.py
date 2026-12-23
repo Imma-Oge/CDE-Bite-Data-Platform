@@ -1,3 +1,8 @@
+
+# Performs structural validation of data extracted from Google Sheets to detect empty datasets, invalid headers, duplicate column names,
+# and inconsistent row widths before downstream processing.
+
+
 import logging
 from collections import Counter
 

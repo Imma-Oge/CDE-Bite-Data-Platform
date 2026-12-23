@@ -1,3 +1,8 @@
+# This script defines an Airflow DAG for loading Google Sheets data from S3 data-lake into the Snowflake RAW layer.
+# By submitting SQL scripts to Snowflake for each spreadsheet dataset, it ensures that the data is ingested into the appropriate tables.
+
+
+
 from pendulum import datetime
 
 from airflow.sdk import DAG

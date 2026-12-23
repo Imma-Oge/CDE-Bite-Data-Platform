@@ -1,3 +1,8 @@
+# Centralizes source and destination configurations for Google Sheets
+# and Supabase PostgreSQL ingestion pipelines.
+# Defines connection references, ingestion strategies,
+# watermark columns, and incremental lookback windows.
+
 # Shared connection configuration
 GOOGLE_SHEETS_CONN_ID = "google-sheets-conn"
 AWS_CONN_ID = "aws-s3-conn"

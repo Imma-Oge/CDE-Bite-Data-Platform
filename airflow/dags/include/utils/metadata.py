@@ -1,3 +1,7 @@
+# Enriches extracted Google Sheets data with ingestion metadata
+# to support data lineage, source traceability, and ingestion auditing.
+# Assigns a consistent UTC timestamp to every record in the batch.
+
 from datetime import datetime, timezone
 
 

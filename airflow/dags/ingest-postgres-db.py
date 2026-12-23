@@ -1,3 +1,7 @@
+# This script efines an Airflow DAG for validating Supabase ingestion prerequisites,tests S3 state management, AWS SSM credential retrieval,
+# and PostgreSQL database connectivity before ingestion.
+
+
 from airflow.sdk import DAG
 from pendulum import datetime
 from airflow.providers.standard.operators.python import PythonOperator

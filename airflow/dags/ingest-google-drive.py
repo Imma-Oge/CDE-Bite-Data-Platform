@@ -1,3 +1,8 @@
+#This script defines an Airflow DAG for orchestrating Google Sheets ingestion.
+# It  generates ingestion tasks for configured datasets and loads full snapshots into S3
+
+
+
 from datetime import timedelta
 
 from airflow.sdk import DAG
