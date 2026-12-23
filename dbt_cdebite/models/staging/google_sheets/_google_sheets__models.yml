@@ -1,0 +1,288 @@
+version: 2
+
+models:
+
+  # ------------------------------------------------------
+  # Courier Shifts and Incentives
+  # ------------------------------------------------------
+  - name: stg_google_sheets__courier_shifts_incentives
+    description: >
+      Cleaned and deduplicated courier shift schedules
+      and incentive rates extracted from Google Sheets.
+      Retains the latest observed version of each shift.
+      Expected grain is one record per shift.
+
+    columns:
+      - name: shift_id
+        description: Unique identifier for each courier shift.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: courier_id
+        description: Identifier of the courier assigned to the shift.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_supabase__couriers')
+                field: courier_id
+
+      - name: city
+        description: City in which the courier shift takes place.
+        data_tests:
+          - not_null
+
+      - name: vehicle_type
+        description: Vehicle type associated with the courier shift.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - Bicycle
+                  - Scooter
+                  - Motorcycle
+
+      - name: shift_start_ts
+        description: Scheduled start timestamp of the courier shift.
+        data_tests:
+          - not_null
+
+      - name: shift_end_ts
+        description: Scheduled end timestamp of the courier shift.
+        data_tests:
+          - not_null
+
+      - name: base_hourly_rate
+        description: Base compensation rate per hour of the shift.
+        data_tests:
+          - not_null
+
+      - name: peak_bonus_per_order
+        description: Additional incentive per eligible peak-period order.
+        data_tests:
+          - not_null
+
+      - name: _airbyte_extracted_at
+        description: Timestamp when Airbyte extracted the record.
+
+      - name: _source_filename
+        description: Path of the source Parquet file.
+
+      - name: _warehouse_scan_started_at
+        description: Timestamp when Snowflake started scanning the source file.
+  # ------------------------------------------------------
+  # Marketing Campaigns and Promos
+  # ------------------------------------------------------
+  - name: stg_google_sheets__marketing_campaigns_promos
+    description: >
+      Cleaned and deduplicated marketing campaign configurations
+      extracted from Google Sheets.
+      Retains the latest observed version of each campaign.
+      Expected grain is one record per campaign promo identifier.
+
+    columns:
+      - name: campaign_promo_id
+        description: Unique identifier for each campaign promotion.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: promo_code
+        description: Standardized promotional code used by customers.
+        data_tests:
+          - not_null
+          - unique:
+              config:
+                severity: warn
+
+      - name: campaign_name
+        description: Descriptive name of the marketing campaign.
+        data_tests:
+          - not_null
+
+      - name: target_city
+        description: >
+          Target city of the campaign.
+          All indicates a presumed absence of city restrictions.
+        data_tests:
+          - not_null
+
+      - name: discount_type
+        description: Method used to calculate the promotional discount.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - Percentage
+                  - Fixed Amount
+
+      - name: discount_value
+        description: >
+          Configured discount value, expressed as a percentage
+          or fixed monetary amount depending on the discount type.
+        data_tests:
+          - not_null
+
+      - name: min_order_subtotal
+        description: Minimum order subtotal required for promo eligibility.
+        data_tests:
+          - not_null
+
+      - name: start_date
+        description: Start date of the marketing campaign.
+        data_tests:
+          - not_null
+
+      - name: end_date
+        description: End date of the marketing campaign.
+        data_tests:
+          - not_null
+
+      - name: _airbyte_extracted_at
+        description: Timestamp when Airbyte extracted the record.
+
+      - name: _source_filename
+        description: Path of the source Parquet file.
+
+      - name: _warehouse_scan_started_at
+        description: Timestamp when Snowflake started scanning the source file.
+
+
+  # ------------------------------------------------------
+  # Restaurant Commission Contracts
+  # ------------------------------------------------------
+  - name: stg_google_sheets__restaurant_commission_contracts
+    description: >
+      Cleaned and deduplicated restaurant commission agreements
+      extracted from Google Sheets.
+      Preserves historical contract periods and commission rates.
+      Expected grain is one record per contract.
+
+    columns:
+      - name: contract_id
+        description: Unique identifier for each restaurant contract.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: restaurant_id
+        description: Identifier of the restaurant associated with the contract.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_supabase__restaurants')
+                field: restaurant_id
+
+      - name: restaurant_name
+        description: Cleaned restaurant name without the trailing numeric suffix.
+        data_tests:
+          - not_null
+
+      - name: restaurant_number
+        description: Numeric suffix extracted from the original restaurant name.
+
+      - name: commission_pct
+        description: Contractual commission rate expressed as a percentage.
+        data_tests:
+          - not_null
+
+      - name: onboarding_fee
+        description: Configured onboarding fee associated with the contract.
+        data_tests:
+          - not_null
+
+      - name: effective_from
+        description: Start date of the contract validity period.
+        data_tests:
+          - not_null
+
+      - name: effective_to
+        description: >
+          End date of the contract validity period.
+          The date 2099-12-31 is presumed to represent
+          an open-ended contract.
+        data_tests:
+          - not_null
+
+      - name: _airbyte_extracted_at
+        description: Timestamp when Airbyte extracted the record.
+
+      - name: _source_filename
+        description: Path of the source Parquet file.
+
+      - name: _warehouse_scan_started_at
+        description: Timestamp when Snowflake started scanning the source file.
+
+  # ------------------------------------------------------
+  # Support Refunds and Disputes
+  # ------------------------------------------------------
+  - name: stg_google_sheets__support_refunds_disputes
+    description: >
+      Cleaned and deduplicated customer support tickets
+      and refund requests extracted from Google Sheets.
+      Expected grain is one record per support ticket.
+
+    columns:
+      - name: ticket_id
+        description: Unique identifier for each support ticket.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: order_id
+        description: Normalized identifier of the associated order.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_supabase__orders')
+                field: order_id
+
+      - name: reason
+        description: Standardized reason for the support ticket.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - Cold Food
+                  - Wrong Order
+                  - Missing Item
+                  - Late Delivery
+              config:
+                severity: warn
+
+      - name: status
+        description: Current approval status of the refund request.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - Approved
+                  - Pending
+              config:
+                severity: warn
+
+      - name: refund_amount
+        description: Monetary amount associated with the refund request.
+        data_tests:
+          - not_null
+
+      - name: created_at
+        description: Timestamp when the support ticket was created.
+        data_tests:
+          - not_null
+
+      - name: _airbyte_extracted_at
+        description: Timestamp when Airbyte extracted the record.
+
+      - name: _source_filename
+        description: Path of the source Parquet file.
+
+      - name: _warehouse_scan_started_at
+        description: Timestamp when Snowflake started scanning the file.

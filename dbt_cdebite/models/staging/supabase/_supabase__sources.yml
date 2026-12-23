@@ -11,10 +11,9 @@ sources:
     schema: RAW
 
     tables:
-      # ------------------------------------------------------
+      
       # Full-snapshot extraction tables
-      # ------------------------------------------------------
-
+      
       - name: couriers
         identifier: SUPABASE_COURIERS
         description: Courier master records.
@@ -43,12 +42,8 @@ sources:
               count: 48
               period: hour
 
-      # ------------------------------------------------------
       # Incremental extraction tables
-      # ------------------------------------------------------
-      # Record-based freshness checks are deferred because
-      # successful incremental extractions may return no
-      # new or updated records.
+      # Record-based freshness checks are deferred because successful incremental extractions may return no records, which would trigger false freshness errors.
 
       - name: orders
         identifier: SUPABASE_ORDERS

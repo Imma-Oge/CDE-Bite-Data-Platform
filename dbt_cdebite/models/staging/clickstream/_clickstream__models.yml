@@ -1,0 +1,240 @@
+version: 2
+
+models:
+
+  # ------------------------------------------------------
+  # Application Events
+  # ------------------------------------------------------
+  - name: stg_clickstream__app_events
+    description: >
+      Cleaned and deduplicated application clickstream events.
+      Includes user sessions, application interactions,
+      promotional information and extracted JSON properties.
+      Expected grain is one record per application event.
+
+    columns:
+      - name: event_id
+        description: Unique identifier for each application event.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: session_id
+        description: Identifier of the application session.
+        data_tests:
+          - not_null
+
+      - name: user_id
+        description: Identifier of the user generating the event.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_supabase__users')
+                field: user_id
+
+      - name: order_id
+        description: Associated order identifier when available.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_supabase__orders')
+                field: order_id
+
+      - name: restaurant_id
+        description: Associated restaurant identifier when available.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_supabase__restaurants')
+                field: restaurant_id
+
+      - name: event_name
+        description: Standardized application event type.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - App Opened
+                  - Restaurant Viewed
+                  - Item Added
+                  - Checkout Started
+                  - Order Placed
+              config:
+                severity: warn
+
+      - name: event_timestamp
+        description: Timestamp when the application event occurred.
+        data_tests:
+          - not_null
+
+      - name: ingested_at
+        description: Source timestamp when the event was ingested.
+        data_tests:
+          - not_null
+
+      - name: promo_code
+        description: Promotional code associated with the event.
+
+      - name: device_platform
+        description: Platform used to access the application.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - Android
+                  - Ios
+                  - Web
+              config:
+                severity: warn
+
+      - name: app_version
+        description: Application version recorded for the event.
+        data_tests:
+          - not_null
+
+      - name: city
+        description: City associated with the application event.
+        data_tests:
+          - not_null
+
+      - name: event_properties
+        description: Parsed JSON object containing event properties.
+        data_tests:
+          - not_null
+
+      - name: cart_value
+        description: Cart value extracted from the event properties.
+        data_tests:
+          - not_null
+
+      - name: item_count
+        description: Item count extracted from the event properties.
+        data_tests:
+          - not_null
+
+      - name: partition_date
+        description: Source partition date extracted from the filename.
+        data_tests:
+          - not_null
+
+      - name: _source_filename
+        description: Path of the source Parquet file.
+
+      - name: _source_file_row_number
+        description: Record position within the source file.
+
+      - name: _source_file_last_modified
+        description: Last modification timestamp of the source file.
+
+      - name: _warehouse_scan_started_at
+        description: Timestamp when Snowflake started scanning the file.
+
+  # ------------------------------------------------------
+  # Driver GPS Pings
+  # ------------------------------------------------------
+  - name: stg_clickstream__driver_gps_pings
+    description: >
+      Cleaned and deduplicated courier GPS telemetry records.
+      Contains geographical coordinates, movement information,
+      device information and courier operational status.
+      Duplicate pings retain the earliest source reception
+      timestamp. Expected grain is one record per GPS ping.
+
+    columns:
+      - name: ping_id
+        description: Unique identifier of a GPS reading.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: courier_id
+        description: Identifier of the courier generating the ping.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_supabase__couriers')
+                field: courier_id
+
+      - name: order_id
+        description: Order associated with the GPS reading.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_supabase__orders')
+                field: order_id
+
+      - name: ping_timestamp
+        description: Timestamp when the GPS reading was generated.
+        data_tests:
+          - not_null
+
+      - name: received_at
+        description: Earliest retained source reception timestamp.
+        data_tests:
+          - not_null
+
+      - name: latitude
+        description: Geographical latitude in decimal degrees.
+        data_tests:
+          - not_null
+
+      - name: longitude
+        description: Geographical longitude in decimal degrees.
+        data_tests:
+          - not_null
+
+      - name: speed_kmh
+        description: Recorded courier speed in kilometres per hour.
+        data_tests:
+          - not_null
+
+      - name: heading_deg
+        description: >
+          Direction of movement in degrees, normalized to
+          the range of zero inclusive to 360 exclusive.
+        data_tests:
+          - not_null
+
+      - name: accuracy_m
+        description: Reported GPS positional accuracy in metres.
+        data_tests:
+          - not_null
+
+      - name: courier_status
+        description: Operational status recorded for the courier.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - Delivering
+                  - Delivered
+              config:
+                severity: warn
+
+      - name: battery_pct
+        description: Device battery percentage.
+        data_tests:
+          - not_null
+
+      - name: partition_date
+        description: Source partition date extracted from the filename.
+        data_tests:
+          - not_null
+
+      - name: _source_filename
+        description: Path of the source Parquet file.
+
+      - name: _source_file_row_number
+        description: Record position within the source file.
+
+      - name: _source_file_last_modified
+        description: Last modification timestamp of the source file.
+
+      - name: _warehouse_scan_started_at
+        description: Timestamp when Snowflake started scanning the file.
