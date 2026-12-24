@@ -1,0 +1,338 @@
+version: 2
+
+models:
+  - name: int_order_items__aggregated
+    description: >
+      Aggregates order items to the order grain for basket
+      analysis and financial reconciliation.
+
+    columns:
+      - name: order_id
+        description: Unique order identifier.
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_supabase__orders')
+                field: order_id
+
+      - name: order_item_count
+        description: Number of order item records.
+
+      - name: total_item_quantity
+        description: Total units purchased.
+
+      - name: distinct_item_count
+        description: Number of distinct item names.
+
+      - name: distinct_category_count
+        description: Number of distinct item categories.
+
+      - name: recorded_subtotal
+        description: Sum of recorded line totals.
+
+      - name: calculated_subtotal
+        description: Sum of quantity multiplied by unit price.
+
+      - name: average_unit_price
+        description: Quantity-weighted average unit price.
+
+  - name: int_orders__lifecycle
+    description: >
+      Calculates order lifecycle durations and outcome
+      indicators for operational performance analysis.
+      Maintains one record per order.
+
+    columns:
+      - name: order_id
+        description: Unique order identifier.
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_supabase__orders')
+                field: order_id
+
+      - name: time_to_preparation_minutes
+        description: Minutes from placement to preparation start.
+
+      - name: preparation_to_pickup_minutes
+        description: >
+          Minutes from preparation start to courier pickup.
+          Includes preparation and any pickup waiting time.
+
+      - name: pickup_to_delivery_minutes
+        description: Minutes from courier pickup to delivery.
+
+      - name: total_fulfilment_minutes
+        description: Minutes from order placement to delivery.
+
+      - name: time_to_cancellation_minutes
+        description: Minutes from order placement to cancellation.
+
+      - name: is_delivered
+        description: Indicates whether the order was delivered.
+        data_tests:
+          - not_null
+
+      - name: is_cancelled
+        description: Indicates whether the order was cancelled.
+        data_tests:
+          - not_null
+
+  - name: int_orders__enriched
+    description: >
+      Consolidates transactional orders with basket metrics,
+      order lifecycle durations, payment activity, refunds,
+      historical commissions, estimated courier compensation,
+      GPS tracking and promotional campaign eligibility.
+
+      Maintains one row per order and preserves orders with
+      unavailable supporting data. Financial contribution
+      metrics represent estimates rather than confirmed
+      platform profitability.
+
+    columns:
+      - name: order_id
+        description: Unique order identifier.
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_supabase__orders')
+                field: order_id
+
+      - name: user_id
+        description: Customer associated with the order.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_supabase__users')
+                field: user_id
+
+      - name: restaurant_id
+        description: Restaurant responsible for preparing the order.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_supabase__restaurants')
+                field: restaurant_id
+
+      - name: courier_id
+        description: Courier assigned to the order, when available.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_supabase__couriers')
+                field: courier_id
+
+      - name: order_status
+        description: Current operational status of the order.
+        data_tests:
+          - not_null
+
+      - name: order_date
+        description: Date on which the order was placed.
+        data_tests:
+          - not_null
+
+      - name: delivery_date
+        description: Date on which the order was delivered.
+
+      - name: cancellation_date
+        description: Date on which the order was cancelled.
+
+      - name: subtotal_amount
+        description: Recorded merchandise subtotal before fees and discounts.
+
+      - name: delivery_fee
+        description: Recorded delivery fee charged against the order.
+
+      - name: discount_amount
+        description: Recorded promotional discount amount.
+
+      - name: total_amount
+        description: Recorded total order amount.
+
+      - name: has_order_items
+        description: Indicates whether associated order item records exist.
+        data_tests:
+          - not_null
+
+      - name: order_item_count
+        description: Number of order item records.
+
+      - name: total_item_quantity
+        description: Total quantity of items purchased.
+
+      - name: recorded_subtotal
+        description: Sum of recorded order item line totals.
+
+      - name: calculated_subtotal
+        description: Subtotal calculated from item quantities and unit prices.
+
+      - name: is_delivered
+        description: Indicates whether the order has been delivered.
+        data_tests:
+          - not_null
+
+      - name: is_cancelled
+        description: Indicates whether the order has been cancelled.
+        data_tests:
+          - not_null
+
+      - name: total_fulfilment_minutes
+        description: Elapsed minutes between order placement and delivery.
+
+      - name: preparation_to_pickup_minutes
+        description: Elapsed minutes between preparation start and courier pickup.
+
+      - name: pickup_to_delivery_minutes
+        description: Elapsed minutes between courier pickup and delivery.
+
+      - name: has_payment_records
+        description: Indicates whether associated payment records exist.
+        data_tests:
+          - not_null
+
+      - name: payment_attempt_count
+        description: Total recorded payment attempts.
+        data_tests:
+          - not_null
+
+      - name: successful_payment_amount
+        description: Total amount associated with successful payment attempts.
+        data_tests:
+          - not_null
+
+      - name: has_successful_payment
+        description: Indicates whether a successful payment exists.
+        data_tests:
+          - not_null
+
+      - name: has_payment_retry
+        description: Indicates whether multiple payment attempts occurred.
+        data_tests:
+          - not_null
+
+      - name: has_failed_payment_attempt
+        description: Indicates whether at least one failed payment attempt exists.
+        data_tests:
+          - not_null
+
+      - name: has_support_ticket
+        description: Indicates whether the order has associated support records.
+        data_tests:
+          - not_null
+
+      - name: support_ticket_count
+        description: Number of recorded support tickets.
+        data_tests:
+          - not_null
+
+      - name: total_refund_amount
+        description: Total recorded refund amount across support tickets.
+
+      - name: approved_refund_amount
+        description: Total approved refund amount, not necessarily disbursed.
+
+      - name: pending_refund_amount
+        description: Total refund amount awaiting approval.
+
+      - name: contract_id
+        description: Historical commission contract applicable to the order.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_google_sheets__restaurant_commission_contracts')
+                field: contract_id
+
+      - name: commission_pct
+        description: Commission percentage applicable at order placement.
+
+      - name: has_matching_contract
+        description: Indicates whether an applicable commission contract exists.
+        data_tests:
+          - not_null
+
+      - name: estimated_earned_commission_amount
+        description: Estimated earned commission under provisional recognition rules.
+
+      - name: estimated_allocated_courier_base_cost
+        description: >
+          Estimated scheduled courier base compensation allocated
+          using courier-month delivered order volumes.
+          Excludes unconfirmed peak incentives and overtime.
+
+      - name: has_courier_cost_allocation
+        description: Indicates whether estimated courier cost allocation is available.
+        data_tests:
+          - not_null
+
+      - name: has_gps_tracking
+        description: Indicates whether associated GPS observations exist.
+        data_tests:
+          - not_null
+
+      - name: gps_ping_count
+        description: Number of recorded GPS observations.
+        data_tests:
+          - not_null
+
+      - name: observed_distance_km
+        description: Observed distance between successive valid GPS coordinates.
+
+      - name: gps_tracking_duration_minutes
+        description: Elapsed minutes between first and last GPS observations.
+
+      - name: campaign_promo_id
+        description: Marketing campaign associated with the recorded promo code.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_google_sheets__marketing_campaigns_promos')
+                field: campaign_promo_id
+
+      - name: has_matching_campaign
+        description: Indicates whether a recorded promo code matches a campaign.
+        data_tests:
+          - not_null
+
+      - name: is_promotion_eligible
+        description: Indicates whether provisional campaign eligibility rules are satisfied.
+        data_tests:
+          - not_null
+
+      - name: expected_eligible_discount_amount
+        description: Expected promotional discount after applying eligibility conditions.
+
+      - name: eligible_discount_variance
+        description: Recorded discount minus expected eligible discount.
+
+      - name: has_complete_contribution_components
+        description: >
+          Indicates whether a delivered order has the required
+          commission and allocated courier base cost components.
+        data_tests:
+          - not_null
+
+      - name: estimated_commission_contribution
+        description: >
+          Estimated earned commission minus allocated courier
+          base compensation. This is a partial contribution
+          metric and does not represent net platform profit.
+
+      - name: has_missing_delivery_gps
+        description: Indicates a delivered order without GPS observations.
+        data_tests:
+          - not_null
+
+      - name: has_missing_delivery_cost
+        description: Indicates a delivered order without allocated courier cost.
+        data_tests:
+          - not_null

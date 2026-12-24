@@ -1,0 +1,405 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: >
+      Conformed calendar date dimension supporting consistent
+      daily, weekly, monthly, quarterly and yearly reporting
+      across the CDE Bite analytical fact tables.
+      Uses ISO week conventions.
+
+    columns:
+      - name: date_key
+        description: Unique integer date key in YYYYMMDD format.
+        data_tests:
+          - unique
+          - not_null
+
+      - name: full_date
+        description: Calendar date represented by the dimension record.
+        data_tests:
+          - unique
+          - not_null
+
+      - name: day_of_month
+        description: Numeric day within the calendar month.
+
+      - name: day_of_week
+        description: ISO weekday number, Monday equals 1.
+        data_tests:
+          - not_null
+
+      - name: day_name
+        description: Abbreviated weekday name.
+
+      - name: day_of_year
+        description: Numeric day within the calendar year.
+
+      - name: week_of_year
+        description: ISO week number within the ISO week year.
+
+      - name: iso_week_year
+        description: Year associated with the ISO calendar week.
+
+      - name: week_start_date
+        description: Monday of the corresponding ISO week.
+
+      - name: week_end_date
+        description: Sunday of the corresponding ISO week.
+
+      - name: month_number
+        description: Numeric calendar month.
+        data_tests:
+          - not_null
+
+      - name: month_name
+        description: Abbreviated calendar month name.
+
+      - name: year_month
+        description: Calendar year and month in YYYY-MM format.
+
+      - name: month_start_date
+        description: First calendar date of the month.
+
+      - name: month_end_date
+        description: Last calendar date of the month.
+
+      - name: quarter_number
+        description: Numeric calendar quarter.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4]
+                quote: false
+
+      - name: quarter_name
+        description: Calendar quarter label from Q1 to Q4.
+
+      - name: year_quarter
+        description: Combined calendar year and quarter label.
+
+      - name: calendar_year
+        description: Four-digit calendar year.
+        data_tests:
+          - not_null
+
+      - name: is_weekend
+        description: Indicates whether the date is Saturday or Sunday.
+        data_tests:
+          - not_null
+
+      - name: is_weekday
+        description: Indicates whether the date falls between Monday and Friday.
+        data_tests:
+          - not_null
+
+      - name: is_month_start
+        description: Indicates the first calendar day of a month.
+
+      - name: is_month_end
+        description: Indicates the last calendar day of a month.
+
+  - name: dim_users
+    description: >
+      Conformed customer dimension containing the latest
+      descriptive attributes of CDE Bite customers.
+      Maintains one record per customer using an SCD Type 1
+      approach. Personally identifiable information is
+      excluded from the analytical mart.
+
+    columns:
+      - name: user_key
+        description: Deterministic surrogate key generated from user_id.
+        data_tests:
+          - unique
+          - not_null
+
+      - name: user_id
+        description: Unique customer identifier from the source application.
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_supabase__users')
+                field: user_id
+
+      - name: city
+        description: Latest recorded city associated with the customer.
+        data_tests:
+          - not_null
+
+      - name: account_status
+        description: Latest recorded customer account status.
+        data_tests:
+          - not_null
+
+      - name: signup_at
+        description: Timestamp at which the customer registered.
+        data_tests:
+          - not_null
+
+      - name: signup_date
+        description: Calendar date of customer registration.
+        data_tests:
+          - not_null
+
+      - name: signup_month
+        description: Registration month supporting customer cohort analysis.
+        data_tests:
+          - not_null
+
+      - name: signup_year
+        description: Calendar year of customer registration.
+        data_tests:
+          - not_null
+
+      - name: updated_at
+        description: Latest source record modification timestamp.
+        data_tests:
+          - not_null
+
+  - name: dim_restaurants
+    description: >
+      Conformed restaurant dimension containing the latest
+      descriptive, geographical and operational attributes
+      of restaurant partners.
+
+      Maintains one record per restaurant using an SCD Type 1
+      approach. Historical commission contracts are resolved
+      separately at the order grain.
+
+    columns:
+      - name: restaurant_key
+        description: Deterministic surrogate key generated from restaurant_id.
+        data_tests:
+          - unique
+          - not_null
+
+      - name: restaurant_id
+        description: Unique restaurant identifier from the source application.
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_supabase__restaurants')
+                field: restaurant_id
+
+      - name: restaurant_name
+        description: Cleaned restaurant name.
+        data_tests:
+          - not_null
+
+      - name: restaurant_number
+        description: Numerical suffix extracted from the original restaurant name.
+
+      - name: cuisine_type
+        description: Cuisine classification associated with the restaurant.
+        data_tests:
+          - not_null
+
+      - name: street_address
+        description: Recorded restaurant street address.
+
+      - name: city
+        description: Latest recorded restaurant city.
+        data_tests:
+          - not_null
+
+      - name: latitude
+        description: Restaurant geographical latitude.
+
+      - name: longitude
+        description: Restaurant geographical longitude.
+
+      - name: avg_prep_time_mins
+        description: Source-reported average restaurant preparation time in minutes.
+
+      - name: is_active
+        description: Latest recorded restaurant activity status.
+        data_tests:
+          - not_null
+
+      - name: restaurant_status
+        description: Human-readable restaurant activity status.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Active', 'Inactive', 'Unknown']
+
+      - name: created_at
+        description: Source restaurant record creation timestamp.
+        data_tests:
+          - not_null
+
+      - name: registration_date
+        description: Calendar date of restaurant record creation.
+        data_tests:
+          - not_null
+
+      - name: registration_month
+        description: Month of restaurant record creation.
+
+      - name: registration_year
+        description: Year of restaurant record creation.
+
+      - name: updated_at
+        description: Latest source record modification timestamp.
+        data_tests:
+          - not_null
+
+  - name: dim_couriers
+    description: >
+      Conformed courier dimension containing the latest
+      geographical and operational attributes of delivery couriers.
+
+      Maintains one record per courier using an SCD Type 1
+      approach. Courier shift activity, compensation and
+      delivery performance are maintained in the fact tables.
+
+      Personally identifiable information is excluded
+      from the analytical mart.
+
+    columns:
+      - name: courier_key
+        description: Deterministic surrogate key generated from courier_id.
+        data_tests:
+          - unique
+          - not_null
+
+      - name: courier_id
+        description: Unique courier identifier from the source application.
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_supabase__couriers')
+                field: courier_id
+
+      - name: city
+        description: Latest recorded city associated with the courier.
+        data_tests:
+          - not_null
+
+      - name: vehicle_type
+        description: Latest recorded vehicle type associated with the courier.
+        data_tests:
+          - not_null
+
+      - name: created_at
+        description: Source courier record creation timestamp.
+        data_tests:
+          - not_null
+
+      - name: registration_date
+        description: Calendar date of courier record creation.
+        data_tests:
+          - not_null
+
+      - name: registration_month
+        description: Month of courier record creation.
+
+      - name: registration_year
+        description: Year of courier record creation.
+
+
+      
+  - name: dim_promotions
+    description: >
+      Conformed promotional campaign dimension containing
+      campaign descriptions, discount configurations,
+      geographical targeting and validity periods.
+
+      Maintains one record per promotional campaign.
+      Expanded geographical coverage is aggregated to
+      campaign grain to prevent duplication of fact records.
+
+    columns:
+      - name: promotion_key
+        description: Deterministic surrogate key generated from campaign_promo_id.
+        data_tests:
+          - unique
+          - not_null
+
+      - name: campaign_promo_id
+        description: Unique promotional campaign business identifier.
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_google_sheets__marketing_campaigns_promos')
+                field: campaign_promo_id
+
+      - name: promo_code
+        description: Promotional code associated with the campaign.
+        data_tests:
+          - not_null
+
+      - name: campaign_name
+        description: Descriptive promotional campaign name.
+        data_tests:
+          - not_null
+
+      - name: target_city
+        description: Original geographical targeting rule.
+        data_tests:
+          - not_null
+
+      - name: is_all_city_campaign
+        description: Indicates whether the campaign targets all applicable cities.
+        data_tests:
+          - not_null
+
+      - name: applicable_city_count
+        description: Number of distinct cities targeted by the campaign.
+        data_tests:
+          - not_null
+
+      - name: recognized_city_count
+        description: Number of targeted cities recognized in the restaurant dataset.
+        data_tests:
+          - not_null
+
+      - name: applicable_cities
+        description: Comma-separated descriptive list of targeted cities.
+
+      - name: discount_type
+        description: Configured promotional discount calculation method.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Percentage', 'Fixed Amount']
+
+      - name: discount_value
+        description: >
+          Configured discount value representing either
+          a percentage or a fixed monetary amount,
+          depending on discount_type.
+        data_tests:
+          - not_null
+
+      - name: min_order_subtotal
+        description: Minimum merchandise subtotal required for campaign eligibility.
+        data_tests:
+          - not_null
+
+      - name: start_date
+        description: First eligible campaign date, inclusive.
+        data_tests:
+          - not_null
+
+      - name: end_date
+        description: Last eligible campaign date, inclusive.
+        data_tests:
+          - not_null
+
+      - name: campaign_duration_days
+        description: Total campaign validity duration in inclusive calendar days.
+        data_tests:
+          - not_null

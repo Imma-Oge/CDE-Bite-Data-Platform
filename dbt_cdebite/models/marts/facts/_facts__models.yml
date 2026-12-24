@@ -1,0 +1,1111 @@
+version: 2
+
+models:
+  - name: fct_orders
+    description: >
+      Central accumulating snapshot fact table containing
+      one record per order.
+
+      Integrates transactional amounts, basket metrics,
+      order lifecycle durations, payment reliability,
+      customer support, historical commissions, estimated
+      courier compensation, GPS observations and promotional
+      eligibility.
+
+      Uses conformed customer, restaurant, courier,
+      promotion and role-playing date dimensions.
+
+      Estimated commission contribution is a partial
+      financial measure and does not represent net profit.
+
+    columns:
+      - name: order_id
+        description: Unique source order identifier.
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('int_orders__enriched')
+                field: order_id
+
+      - name: user_key
+        description: Foreign key to the customer dimension.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_users')
+                field: user_key
+
+      - name: restaurant_key
+        description: Foreign key to the restaurant dimension.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_restaurants')
+                field: restaurant_key
+
+      - name: courier_key
+        description: Nullable foreign key to the courier dimension.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_couriers')
+                field: courier_key
+
+      - name: promotion_key
+        description: Nullable foreign key to the promotion dimension.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_promotions')
+                field: promotion_key
+
+      - name: order_date_key
+        description: Foreign key representing order placement date.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+
+      - name: delivery_date_key
+        description: Nullable foreign key representing delivery date.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+
+      - name: cancellation_date_key
+        description: Nullable foreign key representing cancellation date.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+
+      - name: order_count
+        description: Additive measure representing one order.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1]
+                quote: false
+
+      - name: order_status
+        description: Latest recorded operational status of the order.
+        data_tests:
+          - not_null
+
+      - name: subtotal_amount
+        description: Recorded merchandise subtotal.
+
+      - name: delivery_fee
+        description: Recorded delivery fee with revenue ownership unconfirmed.
+
+      - name: discount_amount
+        description: Recorded promotional discount amount.
+
+      - name: total_amount
+        description: Recorded total order amount.
+
+      - name: total_item_quantity
+        description: Total quantity of items associated with the order.
+
+      - name: order_item_count
+        description: Number of order item records.
+
+      - name: is_delivered
+        description: Indicates whether the order has been delivered.
+        data_tests:
+          - not_null
+
+      - name: is_cancelled
+        description: Indicates whether the order has been cancelled.
+        data_tests:
+          - not_null
+
+      - name: total_fulfilment_minutes
+        description: Elapsed minutes between order placement and delivery.
+
+      - name: preparation_to_pickup_minutes
+        description: >
+          Elapsed minutes between preparation start and pickup.
+          May include preparation and courier waiting time.
+
+      - name: pickup_to_delivery_minutes
+        description: Elapsed minutes between pickup and delivery.
+
+      - name: payment_attempt_count
+        description: Number of recorded payment attempts.
+        data_tests:
+          - not_null
+
+      - name: successful_payment_amount
+        description: Amount associated with successful payment attempts.
+        data_tests:
+          - not_null
+
+      - name: has_successful_payment
+        description: Indicates whether a successful payment exists.
+        data_tests:
+          - not_null
+
+      - name: has_payment_retry
+        description: Indicates whether multiple payment attempts occurred.
+        data_tests:
+          - not_null
+
+      - name: support_ticket_count
+        description: Number of recorded support tickets.
+        data_tests:
+          - not_null
+
+      - name: approved_refund_amount
+        description: Approved refund amount, not necessarily disbursed.
+
+      - name: pending_refund_amount
+        description: Recorded refund amount awaiting approval.
+
+      - name: commission_pct
+        description: Historically applicable restaurant commission rate.
+
+      - name: estimated_earned_commission_amount
+        description: Estimated earned commission under provisional recognition rules.
+
+      - name: estimated_allocated_courier_base_cost
+        description: >
+          Estimated scheduled courier base compensation
+          allocated across delivered orders at courier-month grain.
+
+      - name: has_complete_contribution_components
+        description: Indicates whether required contribution components are available.
+        data_tests:
+          - not_null
+
+      - name: estimated_commission_contribution
+        description: >
+          Estimated earned commission less allocated courier
+          base compensation. Does not represent net profit.
+
+      - name: has_gps_tracking
+        description: Indicates whether GPS observations exist for the order.
+        data_tests:
+          - not_null
+
+      - name: gps_ping_count
+        description: Number of deduplicated GPS observations.
+        data_tests:
+          - not_null
+
+      - name: observed_distance_km
+        description: >
+          Observed geodesic distance between consecutive GPS
+          observations. Does not represent exact road distance.
+
+      - name: has_promo_code
+        description: Indicates whether a promotional code was recorded.
+        data_tests:
+          - not_null
+
+      - name: is_promotion_eligible
+        description: Indicates whether configured promotion eligibility rules were met.
+        data_tests:
+          - not_null
+
+      - name: configured_discount_amount
+        description: Discount calculated using the configured campaign formula.
+
+      - name: expected_eligible_discount_amount
+        description: Expected discount after applying campaign eligibility rules.
+
+      - name: eligible_discount_variance
+        description: Recorded discount less expected eligible discount.
+
+      - name: has_missing_delivery_gps
+        description: Indicates a delivered order without GPS observations.
+        data_tests:
+          - not_null
+
+      - name: has_missing_delivery_cost
+        description: Indicates a delivered order without allocated courier base cost.
+        data_tests:
+          - not_null
+
+  - name: fct_order_items
+    description: >
+      Transaction fact table containing one record per
+      order line item.
+
+      Supports merchandise value, product popularity,
+      category performance and basket composition analysis.
+
+      Inherits conformed dimension keys and order lifecycle
+      context from the central order fact table.
+
+      Order-level financial measures are excluded to prevent
+      duplication across multiple items belonging to an order.
+
+    columns:
+      - name: order_item_id
+        description: Unique source order line item identifier.
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_supabase__order_items')
+                field: order_item_id
+
+      - name: order_id
+        description: Identifier of the parent order.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_orders')
+                field: order_id
+
+      - name: user_key
+        description: Foreign key to the customer dimension.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_users')
+                field: user_key
+
+      - name: restaurant_key
+        description: Foreign key to the restaurant dimension.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_restaurants')
+                field: restaurant_key
+
+      - name: courier_key
+        description: Nullable foreign key to the courier dimension.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_couriers')
+                field: courier_key
+
+      - name: promotion_key
+        description: Nullable foreign key to the promotion dimension.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_promotions')
+                field: promotion_key
+
+      - name: order_date_key
+        description: Foreign key representing order placement date.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+
+      - name: delivery_date_key
+        description: Nullable foreign key representing delivery date.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+
+      - name: cancellation_date_key
+        description: Nullable foreign key representing cancellation date.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+
+      - name: item_name
+        description: Cleaned name of the ordered merchandise item.
+        data_tests:
+          - not_null
+
+      - name: item_category
+        description: Source merchandise category classification.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Main', 'Side', 'Dessert', 'Drink']
+
+      - name: order_status
+        description: Latest recorded status of the parent order.
+        data_tests:
+          - not_null
+
+      - name: order_city
+        description: Restaurant city associated with the parent order.
+
+      - name: currency
+        description: Currency inherited from the parent order payment records.
+
+      - name: is_delivered
+        description: Indicates whether the parent order has been delivered.
+        data_tests:
+          - not_null
+
+      - name: is_cancelled
+        description: Indicates whether the parent order has been cancelled.
+        data_tests:
+          - not_null
+
+      - name: created_at
+        description: Source order item creation timestamp.
+        data_tests:
+          - not_null
+
+      - name: item_created_date
+        description: Calendar date of order item creation.
+        data_tests:
+          - not_null
+
+      - name: order_item_count
+        description: Additive measure representing one order line item.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1]
+                quote: false
+
+      - name: quantity
+        description: Number of merchandise units represented by the line item.
+        data_tests:
+          - not_null
+
+      - name: unit_price
+        description: Recorded price per individual merchandise unit.
+        data_tests:
+          - not_null
+
+      - name: line_total
+        description: Recorded merchandise value for the entire line item.
+        data_tests:
+          - not_null
+
+  - name: fct_payments
+    description: >
+      Transaction fact table containing one record per
+      payment attempt.
+
+      Supports payment method performance, successful
+      payments, failed payment attempts, retry behaviour
+      and transaction reliability analysis.
+
+      Inherits conformed order-related dimension keys
+      and independently resolves the payment date key.
+
+      Successful payment amounts represent recorded
+      successful transactions, not independently
+      verified bank settlements.
+
+    columns:
+      - name: payment_id
+        description: Unique source payment attempt identifier.
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_supabase__payments')
+                field: payment_id
+
+      - name: order_id
+        description: Identifier of the parent order.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_orders')
+                field: order_id
+
+      - name: user_key
+        description: Foreign key to the customer dimension.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_users')
+                field: user_key
+
+      - name: restaurant_key
+        description: Foreign key to the restaurant dimension.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_restaurants')
+                field: restaurant_key
+
+      - name: courier_key
+        description: Nullable foreign key to the courier dimension.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_couriers')
+                field: courier_key
+
+      - name: promotion_key
+        description: Nullable foreign key to the promotion dimension.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_promotions')
+                field: promotion_key
+
+      - name: order_date_key
+        description: Foreign key representing order placement date.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+
+      - name: payment_date_key
+        description: Foreign key representing payment attempt creation date.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+
+      - name: provider_txn_ref
+        description: Transaction reference supplied by the payment provider.
+
+      - name: payment_method
+        description: Recorded method used for the payment attempt.
+        data_tests:
+          - not_null
+
+      - name: payment_status
+        description: Latest recorded status of the payment attempt.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Succeeded', 'Failed']
+
+      - name: currency
+        description: Currency associated with the payment attempt.
+        data_tests:
+          - not_null
+
+      - name: attempt_number
+        description: Sequential payment attempt number within an order.
+        data_tests:
+          - not_null
+
+      - name: order_status
+        description: Latest recorded operational status of the parent order.
+        data_tests:
+          - not_null
+
+      - name: order_city
+        description: Restaurant city associated with the parent order.
+
+      - name: is_delivered
+        description: Indicates whether the parent order has been delivered.
+        data_tests:
+          - not_null
+
+      - name: is_cancelled
+        description: Indicates whether the parent order has been cancelled.
+        data_tests:
+          - not_null
+
+      - name: created_at
+        description: Source payment attempt creation timestamp.
+        data_tests:
+          - not_null
+
+      - name: updated_at
+        description: Latest source payment record modification timestamp.
+        data_tests:
+          - not_null
+
+      - name: payment_date
+        description: Calendar date of payment attempt creation.
+        data_tests:
+          - not_null
+
+      - name: payment_attempt_count
+        description: Additive measure representing one payment attempt.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1]
+                quote: false
+
+      - name: payment_amount
+        description: Recorded amount associated with the payment attempt.
+        data_tests:
+          - not_null
+
+      - name: is_successful_payment
+        description: Indicates whether the payment attempt succeeded.
+        data_tests:
+          - not_null
+
+      - name: is_failed_payment
+        description: Indicates whether the payment attempt failed.
+        data_tests:
+          - not_null
+
+      - name: is_payment_retry
+        description: Indicates whether the attempt number exceeds one.
+        data_tests:
+          - not_null
+
+      - name: is_first_attempt
+        description: Indicates whether the payment is the first attempt.
+        data_tests:
+          - not_null
+
+      - name: successful_payment_count
+        description: Additive indicator representing a successful payment.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+                quote: false
+
+      - name: failed_payment_count
+        description: Additive indicator representing a failed payment.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+                quote: false
+
+      - name: payment_retry_count
+        description: Additive indicator representing a subsequent payment attempt.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+                quote: false
+
+      - name: successful_payment_amount
+        description: Recorded payment amount when the attempt succeeds.
+        data_tests:
+          - not_null
+
+      - name: failed_payment_attempt_amount
+        description: >
+          Recorded amount associated with a failed payment
+          attempt. Does not represent confirmed financial loss.
+        data_tests:
+          - not_null
+
+  - name: fct_app_sessions
+    description: >
+      Accumulating snapshot fact table containing one
+      record per observed application session.
+
+      Supports customer engagement, observed funnel stage
+      coverage, session duration, checkout behaviour
+      and event ingestion reliability analysis.
+
+      The current dataset contains only sessions with
+      order placement events. Application-wide conversion
+      and abandonment rates cannot be reliably inferred.
+
+    columns:
+      - name: session_id
+        description: Unique application session identifier.
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('int_app_events__sessions')
+                field: session_id
+
+      - name: user_id
+        description: Source customer identifier associated with the session.
+
+      - name: order_id
+        description: Nullable source order identifier associated with the session.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('fct_orders')
+                field: order_id
+
+      - name: ordered_restaurant_id
+        description: Restaurant identifier recorded during order placement.
+
+      - name: campaign_promo_id
+        description: Campaign identifier attributed through the associated order.
+
+      - name: user_key
+        description: Nullable foreign key to the customer dimension.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_users')
+                field: user_key
+
+      - name: restaurant_key
+        description: Nullable foreign key to the ordered restaurant.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_restaurants')
+                field: restaurant_key
+
+      - name: promotion_key
+        description: Nullable foreign key to the attributed promotion.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_promotions')
+                field: promotion_key
+
+      - name: session_start_date_key
+        description: Foreign key representing session commencement date.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+
+      - name: session_end_date_key
+        description: Foreign key representing session completion date.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+
+      - name: order_date_key
+        description: Nullable foreign key representing associated order placement date.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+
+      - name: city
+        description: City associated with the observed application session.
+
+      - name: device_platform
+        description: Recorded device platform associated with the session.
+
+      - name: first_app_version
+        description: Application version recorded in the earliest session event.
+
+      - name: last_app_version
+        description: Application version recorded in the latest session event.
+
+      - name: session_start_at
+        description: Timestamp of the earliest observed session event.
+        data_tests:
+          - not_null
+
+      - name: session_end_at
+        description: Timestamp of the latest observed session event.
+        data_tests:
+          - not_null
+
+      - name: session_start_date
+        description: Calendar date of session commencement.
+
+      - name: session_end_date
+        description: Calendar date of session completion.
+
+      - name: session_count
+        description: Additive measure representing one observed session.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1]
+                quote: false
+
+      - name: event_count
+        description: Number of deduplicated events associated with the session.
+        data_tests:
+          - not_null
+
+      - name: distinct_event_count
+        description: Number of distinct event types observed in the session.
+
+      - name: restaurants_viewed_count
+        description: Number of distinct restaurants associated with restaurant view events.
+
+      - name: distinct_user_count
+        description: Number of distinct customer identifiers observed.
+
+      - name: distinct_order_count
+        description: Number of distinct order identifiers observed.
+
+      - name: distinct_city_count
+        description: Number of distinct cities observed.
+
+      - name: distinct_platform_count
+        description: Number of distinct device platforms observed.
+
+      - name: distinct_app_version_count
+        description: Number of distinct application versions observed.
+
+      - name: app_opened_at
+        description: Timestamp of the first application opening event.
+
+      - name: restaurant_viewed_at
+        description: Timestamp of the first restaurant view event.
+
+      - name: item_added_at
+        description: Timestamp of the first item addition event.
+
+      - name: checkout_started_at
+        description: Timestamp of the first checkout commencement event.
+
+      - name: order_placed_at
+        description: Timestamp of the first order placement event.
+
+      - name: app_opened_count
+        description: Number of application opening events.
+
+      - name: restaurant_viewed_count
+        description: Number of restaurant view events.
+
+      - name: item_added_count
+        description: Number of item addition events.
+
+      - name: checkout_started_count
+        description: Number of checkout commencement events.
+
+      - name: order_placed_count
+        description: Number of order placement events.
+
+      - name: has_app_opened
+        description: Indicates whether an application opening event was observed.
+        data_tests:
+          - not_null
+
+      - name: has_restaurant_viewed
+        description: Indicates whether a restaurant view event was observed.
+        data_tests:
+          - not_null
+
+      - name: has_item_added
+        description: Indicates whether an item addition event was observed.
+        data_tests:
+          - not_null
+
+      - name: has_checkout_started
+        description: Indicates whether a checkout commencement event was observed.
+        data_tests:
+          - not_null
+
+      - name: has_order_placed
+        description: Indicates whether an order placement event was observed.
+        data_tests:
+          - not_null
+
+      - name: has_complete_funnel
+        description: Indicates whether all five expected funnel stages were observed.
+        data_tests:
+          - not_null
+
+      - name: complete_funnel_count
+        description: Additive indicator representing a complete observed funnel.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+                quote: false
+
+      - name: order_placed_session_count
+        description: Additive indicator representing a session with order placement.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+                quote: false
+
+      - name: session_duration_minutes
+        description: Elapsed minutes between the first and last observed session events.
+
+      - name: time_to_restaurant_view_minutes
+        description: Elapsed minutes between application opening and restaurant viewing.
+
+      - name: time_to_item_added_minutes
+        description: Elapsed minutes between restaurant viewing and item addition.
+
+      - name: time_to_checkout_minutes
+        description: Elapsed minutes between item addition and checkout commencement.
+
+      - name: checkout_to_order_minutes
+        description: Elapsed minutes between checkout commencement and order placement.
+
+      - name: app_open_to_order_minutes
+        description: Elapsed minutes between application opening and order placement.
+
+      - name: checkout_cart_value
+        description: Cart value recorded in the latest checkout event.
+
+      - name: checkout_item_count
+        description: Item count recorded in the latest checkout event.
+
+      - name: checkout_promo_code
+        description: Promotional code recorded in the latest checkout event.
+
+      - name: order_promo_code
+        description: Promotional code recorded in the latest order placement event.
+
+      - name: has_order_promo_code
+        description: Indicates whether an order placement promotional code was recorded.
+        data_tests:
+          - not_null
+
+      - name: average_ingestion_latency_seconds
+        description: >
+          Average elapsed seconds between event occurrence
+          and source-recorded event ingestion.
+
+      - name: maximum_ingestion_latency_seconds
+        description: Maximum observed event ingestion latency within the session.
+
+      - name: negative_latency_event_count
+        description: Number of events with negative recorded ingestion latency.
+
+      - name: has_multiple_app_versions
+        description: Indicates whether multiple application versions were observed.
+        data_tests:
+          - not_null
+
+      - name: has_out_of_sequence_events
+        description: Indicates whether observed funnel stages violate expected sequencing.
+        data_tests:
+          - not_null
+
+      - name: has_session_identifier_conflict
+        description: Indicates conflicting identifiers or session context.
+        data_tests:
+          - not_null
+
+      - name: has_promo_code_mismatch
+        description: >
+          Indicates disagreement between checkout and order
+          placement promotional codes when comparable.
+
+      - name: has_matching_order
+        description: Indicates whether the associated order exists in the order fact.
+        data_tests:
+          - not_null
+
+      - name: has_unmatched_order
+        description: Indicates a recorded order identifier without a matching order.
+        data_tests:
+          - not_null
+
+  - name: fct_courier_shifts
+    description: >
+      Accumulating snapshot fact table containing one
+      record per scheduled courier shift.
+
+      Supports scheduled working hours, estimated base
+      compensation, observed order activity and courier
+      productivity analysis.
+
+      Preserves historical shift city and vehicle type
+      alongside the conformed courier dimension.
+
+      Order activity is attributed using pickup timestamps
+      within recorded shift intervals. Incomplete shift
+      coverage limits the interpretation of productivity.
+
+    columns:
+      - name: shift_id
+        description: Unique source courier shift identifier.
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('int_courier_shifts__performance')
+                field: shift_id
+
+      - name: courier_id
+        description: Source identifier of the courier assigned to the shift.
+        data_tests:
+          - not_null
+
+      - name: courier_key
+        description: Foreign key to the conformed courier dimension.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_couriers')
+                field: courier_key
+
+      - name: shift_start_date_key
+        description: Foreign key representing the shift commencement date.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+
+      - name: shift_end_date_key
+        description: Foreign key representing the shift completion date.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+
+      - name: city
+        description: Historical city recorded for the scheduled shift.
+        data_tests:
+          - not_null
+
+      - name: vehicle_type
+        description: Historical vehicle type recorded for the scheduled shift.
+        data_tests:
+          - not_null
+
+      - name: shift_start_ts
+        description: Scheduled shift commencement timestamp.
+        data_tests:
+          - not_null
+
+      - name: shift_end_ts
+        description: Scheduled shift completion timestamp.
+        data_tests:
+          - not_null
+
+      - name: shift_start_date
+        description: Calendar date on which the shift commenced.
+        data_tests:
+          - not_null
+
+      - name: shift_end_date
+        description: Calendar date on which the shift ended.
+        data_tests:
+          - not_null
+
+      - name: shift_reporting_month
+        description: >
+          Reporting month determined by the shift start
+          timestamp. Overnight shift compensation is
+          assigned entirely to the commencement month.
+        data_tests:
+          - not_null
+
+      - name: shift_count
+        description: Additive measure representing one scheduled shift.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1]
+                quote: false
+
+      - name: shift_duration_hours
+        description: Scheduled elapsed hours between shift start and end.
+        data_tests:
+          - not_null
+
+      - name: is_overnight_shift
+        description: Indicates whether the shift crosses a calendar date boundary.
+        data_tests:
+          - not_null
+
+      - name: overnight_shift_count
+        description: Additive indicator representing an overnight shift.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+                quote: false
+
+      - name: base_hourly_rate
+        description: Configured hourly base compensation rate for the shift.
+        data_tests:
+          - not_null
+
+      - name: peak_bonus_per_order
+        description: >
+          Configured peak incentive rate per qualifying
+          order. Actual incentive eligibility remains
+          unconfirmed.
+        data_tests:
+          - not_null
+
+      - name: estimated_base_compensation
+        description: >
+          Estimated scheduled base compensation calculated
+          using shift duration and configured hourly rate.
+          Excludes peak incentives and overtime.
+        data_tests:
+          - not_null
+
+      - name: picked_up_order_count
+        description: >
+          Number of orders with pickup timestamps falling
+          within the recorded courier shift interval.
+        data_tests:
+          - not_null
+
+      - name: delivered_order_count
+        description: >
+          Number of eventually delivered orders attributed
+          to the shift using their pickup timestamps.
+        data_tests:
+          - not_null
+
+      - name: deliveries_per_hour
+        description: >
+          Observed delivered orders attributed to the shift
+          divided by scheduled shift hours. Limited by
+          incomplete order-to-shift matching coverage.
+
+      - name: has_delivery_activity
+        description: Indicates whether delivered orders were attributed to the shift.
+        data_tests:
+          - not_null
+
+      - name: has_pickup_activity
+        description: Indicates whether order pickups were attributed to the shift.
+        data_tests:
+          - not_null
+
+      - name: has_no_observed_pickups
+        description: >
+          Indicates that no order pickups were matched
+          to the recorded shift. Does not establish
+          that the courier was idle.
+        data_tests:
+          - not_null

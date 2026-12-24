@@ -1,0 +1,231 @@
+version: 2
+
+models:
+  - name: int_payments__aggregated
+    description: >
+      Aggregates payment attempts to the order grain
+      for financial reconciliation, payment performance
+      and retry analysis.
+
+    columns:
+      - name: order_id
+        description: Unique order identifier.
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_supabase__orders')
+                field: order_id
+
+      - name: currency
+        description: Payment currency.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['EUR']
+
+      - name: payment_attempt_count
+        description: Total number of payment attempts.
+        data_tests:
+          - not_null
+
+      - name: successful_payment_count
+        description: Number of successful payment attempts.
+
+      - name: failed_payment_count
+        description: Number of failed payment attempts.
+
+      - name: payment_retry_count
+        description: Number of attempts after the initial attempt.
+
+      - name: successful_payment_amount
+        description: Total amount associated with successful payments.
+        data_tests:
+          - not_null
+
+      - name: first_payment_attempt_at
+        description: Creation timestamp of the first payment attempt.
+
+      - name: successful_payment_at
+        description: Creation timestamp of the earliest successful payment record.
+
+      - name: has_successful_payment
+        description: Indicates whether an order has a successful payment.
+        data_tests:
+          - not_null
+
+  - name: int_refunds__aggregated
+    description: >
+      Aggregates support tickets and recorded refund
+      exposure to the order grain. Distinguishes approved
+      and pending refunds without assuming disbursement.
+
+    columns:
+      - name: order_id
+        description: Unique order identifier.
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_supabase__orders')
+                field: order_id
+
+      - name: support_ticket_count
+        description: Total support tickets associated with the order.
+        data_tests:
+          - not_null
+
+      - name: approved_refund_count
+        description: Number of approved refund requests.
+
+      - name: pending_refund_count
+        description: Number of pending refund requests.
+
+      - name: full_refund_count
+        description: Number of tickets requesting the full order amount.
+
+      - name: partial_refund_count
+        description: Number of tickets requesting less than the order amount.
+
+      - name: total_refund_amount
+        description: Total recorded refund exposure.
+        data_tests:
+          - not_null
+
+      - name: approved_refund_amount
+        description: Approved refund exposure, not confirmed disbursement.
+        data_tests:
+          - not_null
+
+      - name: pending_refund_amount
+        description: Refund exposure awaiting approval.
+        data_tests:
+          - not_null
+
+      - name: refund_percentage
+        description: >
+          Total recorded refund exposure expressed as
+          a percentage of the original order value.
+
+      - name: has_approved_refund
+        description: Indicates whether the order has an approved refund.
+        data_tests:
+          - not_null
+
+      - name: has_pending_refund
+        description: Indicates whether the order has a pending refund.
+        data_tests:
+          - not_null
+
+      - name: first_support_ticket_at
+        description: Creation timestamp of the earliest support ticket.
+
+      - name: last_support_ticket_at
+        description: Creation timestamp of the latest support ticket.
+
+  - name: int_orders__commissions
+    description: >
+      Matches orders to historically applicable restaurant
+      commission contracts using inclusive effective dates.
+      Estimates commission using order subtotal and delivered
+      order eligibility as provisional business rules.
+
+    columns:
+      - name: order_id
+        description: Unique order identifier.
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_supabase__orders')
+                field: order_id
+
+      - name: contract_id
+        description: Commission contract applicable at order placement.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_google_sheets__restaurant_commission_contracts')
+                field: contract_id
+
+      - name: commission_pct
+        description: Historically applicable commission percentage.
+        data_tests:
+          - not_null
+
+      - name: commission_base_amount
+        description: >
+          Order subtotal used as the provisional
+          commission calculation base.
+        data_tests:
+          - not_null
+
+      - name: contract_effective_from
+        description: Inclusive contract start date.
+
+      - name: contract_effective_to
+        description: Inclusive contract end date.
+
+      - name: has_matching_contract
+        description: Indicates whether an applicable contract was found.
+        data_tests:
+          - not_null
+
+      - name: is_commission_eligible
+        description: >
+          Indicates whether an order qualifies for commission
+          under the provisional delivered-order business rule.
+        data_tests:
+          - not_null
+
+      - name: estimated_commission_amount
+        description: >
+          Estimated commission calculated from order subtotal
+          and the applicable contract rate.
+
+      - name: estimated_earned_commission_amount
+        description: >
+          Estimated commission attributable to delivered orders,
+          before refund adjustments and other financial costs.
+
+  - name: int_orders__courier_costs
+    description: >
+      Allocates estimated scheduled courier base compensation
+      across delivered orders at the courier-month grain.
+      Provides estimated rather than actual order-level costs.
+      Excludes peak incentives and unallocated workforce costs.
+
+    columns:
+      - name: order_id
+        description: Unique order identifier.
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_supabase__orders')
+                field: order_id
+
+      - name: reporting_month
+        description: Reporting month based on the delivery timestamp.
+
+      - name: is_courier_cost_eligible
+        description: Indicates whether the order qualifies for cost allocation.
+        data_tests:
+          - not_null
+
+      - name: has_courier_cost_allocation
+        description: Indicates whether a courier cost was successfully allocated.
+        data_tests:
+          - not_null
+
+      - name: estimated_allocated_courier_base_cost
+        description: >
+          Estimated share of the courier's monthly scheduled
+          base compensation allocated to the delivered order.
+          Null when no allocation is available or applicable.

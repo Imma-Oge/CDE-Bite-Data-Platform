@@ -1,0 +1,402 @@
+version: 2
+
+models:
+  - name: int_marketing__campaign_cities
+    description: >
+      Expands campaigns targeting all cities into individual
+      campaign-city records using distinct restaurant cities.
+      Preserves original campaign targeting and identifies
+      unrecognized geographical targets.
+
+    columns:
+      - name: campaign_promo_id
+        description: Identifier of the original marketing campaign.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_google_sheets__marketing_campaigns_promos')
+                field: campaign_promo_id
+
+      - name: promo_code
+        description: Promotional code associated with the campaign.
+        data_tests:
+          - not_null
+
+      - name: campaign_name
+        description: Marketing campaign name.
+
+      - name: original_target_city
+        description: Original geographical target specified by marketing.
+        data_tests:
+          - not_null
+
+      - name: applicable_city
+        description: Individual city eligible for the campaign.
+        data_tests:
+          - not_null
+
+      - name: discount_type
+        description: Type of promotional discount.
+
+      - name: discount_value
+        description: Configured discount amount or percentage.
+
+      - name: min_order_subtotal
+        description: Minimum order subtotal required for promotion eligibility.
+
+      - name: start_date
+        description: Campaign start date.
+
+      - name: end_date
+        description: Campaign end date.
+
+      - name: is_all_city_campaign
+        description: Indicates whether the campaign originally targeted all cities.
+        data_tests:
+          - not_null
+
+      - name: is_recognized_city
+        description: Indicates whether the applicable city exists in the restaurant network.
+        data_tests:
+          - not_null
+
+  - name: int_orders__promotions
+    description: >
+      Evaluates promotional campaign attribution, geographical
+      eligibility, temporal eligibility, minimum subtotal
+      requirements and discount reconciliation at the order grain.
+
+    columns:
+      - name: order_id
+        description: Unique order identifier.
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_supabase__orders')
+                field: order_id
+
+      - name: promo_code
+        description: Promotional code recorded against the order.
+
+      - name: subtotal_amount
+        description: Order subtotal before delivery fees and discounts.
+
+      - name: recorded_discount_amount
+        description: Actual discount amount recorded in the order.
+
+      - name: order_date
+        description: Date the order was placed.
+
+      - name: order_city
+        description: Restaurant city used as the geographical eligibility reference.
+
+      - name: campaign_promo_id
+        description: Identifier of the attributed marketing campaign.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_google_sheets__marketing_campaigns_promos')
+                field: campaign_promo_id
+
+      - name: campaign_name
+        description: Name of the attributed marketing campaign.
+
+      - name: original_target_city
+        description: Original geographical campaign target.
+
+      - name: discount_type
+        description: Configured promotional discount type.
+
+      - name: discount_value
+        description: Configured discount percentage or fixed monetary amount.
+
+      - name: min_order_subtotal
+        description: Minimum subtotal required for promotional eligibility.
+
+      - name: campaign_start_date
+        description: First valid date of the campaign.
+
+      - name: campaign_end_date
+        description: Last valid date of the campaign.
+
+      - name: has_promo_code
+        description: Indicates whether an order contains a promotional code.
+        data_tests:
+          - not_null
+
+      - name: has_matching_campaign
+        description: Indicates whether the promotional code matches a campaign.
+        data_tests:
+          - not_null
+
+      - name: is_geographically_eligible
+        description: Indicates whether the restaurant city is eligible.
+        data_tests:
+          - not_null
+
+      - name: is_temporally_eligible
+        description: Indicates whether the order falls within campaign dates.
+        data_tests:
+          - not_null
+
+      - name: meets_minimum_subtotal
+        description: Indicates whether the order meets the minimum subtotal.
+        data_tests:
+          - not_null
+
+      - name: configured_discount_amount
+        description: Discount calculated from campaign configuration before eligibility checks.
+
+      - name: is_promotion_eligible
+        description: Indicates whether all configured eligibility conditions are satisfied.
+        data_tests:
+          - not_null
+
+      - name: expected_eligible_discount_amount
+        description: Expected discount after applying promotional eligibility rules.
+
+      - name: configured_discount_variance
+        description: Recorded discount minus configured discount amount.
+
+      - name: eligible_discount_variance
+        description: Recorded discount minus expected eligible discount amount.
+
+      - name: has_unmatched_promo_code
+        description: Indicates a promotional code without a matching campaign.
+        data_tests:
+          - not_null
+
+      - name: has_configured_discount_mismatch
+        description: Indicates a discount discrepancy exceeding one cent against campaign configuration.
+        data_tests:
+          - not_null
+
+      - name: has_eligible_discount_mismatch
+        description: Indicates a discount discrepancy exceeding one cent after eligibility checks.
+        data_tests:
+          - not_null
+
+      - name: has_discount_on_ineligible_order
+        description: Indicates a recorded positive discount on an ineligible campaign order.
+        data_tests:
+          - not_null
+
+      - name: has_discount_without_promo_code
+        description: Indicates a recorded positive discount without a promotional code.
+        data_tests:
+          - not_null
+  - name: int_app_events__sessions
+    description: >
+      Aggregates application clickstream events at the session grain
+      to support customer journey analysis, observed conversion
+      funnels, checkout behaviour, application version consistency
+      and event ingestion reliability.
+
+    columns:
+      - name: session_id
+        description: Unique application session identifier.
+        data_tests:
+          - unique
+          - not_null
+
+      - name: user_id
+        description: User associated with the session.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_supabase__users')
+                field: user_id
+
+      - name: order_id
+        description: Order associated with the session, when available.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_supabase__orders')
+                field: order_id
+
+      - name: city
+        description: City recorded in the session events.
+
+      - name: device_platform
+        description: Device platform associated with the session.
+
+      - name: session_start_at
+        description: Timestamp of the earliest observed session event.
+        data_tests:
+          - not_null
+
+      - name: session_end_at
+        description: Timestamp of the latest observed session event.
+        data_tests:
+          - not_null
+
+      - name: event_count
+        description: Total number of events recorded in the session.
+        data_tests:
+          - not_null
+
+      - name: distinct_event_count
+        description: Number of distinct event types in the session.
+
+      - name: distinct_user_count
+        description: Number of distinct users associated with the session.
+
+      - name: distinct_order_count
+        description: Number of distinct orders associated with the session.
+
+      - name: distinct_city_count
+        description: Number of distinct cities recorded in the session.
+
+      - name: distinct_platform_count
+        description: Number of distinct device platforms in the session.
+
+      - name: distinct_app_version_count
+        description: Number of distinct application versions observed.
+
+      - name: restaurants_viewed_count
+        description: Number of distinct restaurants with recorded view events.
+
+      - name: app_opened_at
+        description: Timestamp of the first application opening event.
+
+      - name: restaurant_viewed_at
+        description: Timestamp of the first restaurant viewing event.
+
+      - name: item_added_at
+        description: Timestamp of the first item addition event.
+
+      - name: checkout_started_at
+        description: Timestamp of the first checkout initiation event.
+
+      - name: order_placed_at
+        description: Timestamp of the first order placement event.
+
+      - name: app_opened_count
+        description: Number of application opening events.
+
+      - name: restaurant_viewed_count
+        description: Number of restaurant viewing events.
+
+      - name: item_added_count
+        description: Number of item addition events.
+
+      - name: checkout_started_count
+        description: Number of checkout initiation events.
+
+      - name: order_placed_count
+        description: Number of order placement events.
+
+      - name: average_ingestion_latency_seconds
+        description: Average event ingestion latency within the session.
+
+      - name: maximum_ingestion_latency_seconds
+        description: Maximum event ingestion latency within the session.
+
+      - name: negative_latency_event_count
+        description: Number of events ingested before their event timestamps.
+
+      - name: first_app_version
+        description: Application version recorded in the earliest session event.
+
+      - name: last_app_version
+        description: Application version recorded in the latest session event.
+
+      - name: checkout_cart_value
+        description: Cart value recorded at the latest checkout event.
+
+      - name: checkout_item_count
+        description: Item count recorded at the latest checkout event.
+
+      - name: checkout_promo_code
+        description: Promotional code recorded at the latest checkout event.
+
+      - name: ordered_restaurant_id
+        description: Restaurant associated with the latest order placement event.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_supabase__restaurants')
+                field: restaurant_id
+
+      - name: order_promo_code
+        description: Promotional code recorded at the latest order placement event.
+
+      - name: session_duration_minutes
+        description: Elapsed minutes between the first and last observed events.
+        data_tests:
+          - not_null
+
+      - name: time_to_restaurant_view_minutes
+        description: Minutes between application opening and restaurant viewing.
+
+      - name: time_to_item_added_minutes
+        description: Minutes between restaurant viewing and item addition.
+
+      - name: time_to_checkout_minutes
+        description: Minutes between item addition and checkout initiation.
+
+      - name: checkout_to_order_minutes
+        description: Minutes between checkout initiation and order placement.
+
+      - name: app_open_to_order_minutes
+        description: Minutes between application opening and order placement.
+
+      - name: has_app_opened
+        description: Indicates whether an application opening event exists.
+        data_tests:
+          - not_null
+
+      - name: has_restaurant_viewed
+        description: Indicates whether a restaurant viewing event exists.
+        data_tests:
+          - not_null
+
+      - name: has_item_added
+        description: Indicates whether an item addition event exists.
+        data_tests:
+          - not_null
+
+      - name: has_checkout_started
+        description: Indicates whether a checkout initiation event exists.
+        data_tests:
+          - not_null
+
+      - name: has_order_placed
+        description: Indicates whether an order placement event exists.
+        data_tests:
+          - not_null
+
+      - name: has_multiple_app_versions
+        description: Indicates whether multiple application versions were recorded.
+        data_tests:
+          - not_null
+
+      - name: has_order_promo_code
+        description: Indicates whether the order placement event contains a promo code.
+        data_tests:
+          - not_null
+
+      - name: has_complete_funnel
+        description: Indicates whether all five expected funnel stages are present.
+        data_tests:
+          - not_null
+
+      - name: has_out_of_sequence_events
+        description: Indicates whether observed funnel stages violate their expected chronological order.
+        data_tests:
+          - not_null
+
+      - name: has_session_identifier_conflict
+        description: Indicates multiple users, orders, cities or platforms within a session.
+        data_tests:
+          - not_null
+
+      - name: has_promo_code_mismatch
+        description: >
+          Indicates a difference between checkout and order placement
+          promo codes. Null when either event is missing.

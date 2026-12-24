@@ -1,0 +1,279 @@
+version: 2
+
+models:
+  - name: int_courier_shifts__performance
+    description: >
+      Calculates scheduled courier shift duration,
+      estimated base compensation and delivery productivity.
+      Orders are provisionally attributed to shifts using
+      courier ID and pickup timestamps. Peak incentive
+      calculations are excluded pending business confirmation.
+
+    columns:
+      - name: shift_id
+        description: Unique courier shift identifier.
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_google_sheets__courier_shifts_incentives')
+                field: shift_id
+
+      - name: courier_id
+        description: Courier assigned to the shift.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_supabase__couriers')
+                field: courier_id
+
+      - name: city
+        description: Operating city of the shift.
+
+      - name: vehicle_type
+        description: Vehicle used by the courier.
+
+      - name: shift_start_ts
+        description: Scheduled shift start timestamp.
+        data_tests:
+          - not_null
+
+      - name: shift_end_ts
+        description: Scheduled shift end timestamp.
+        data_tests:
+          - not_null
+
+      - name: shift_duration_hours
+        description: Scheduled shift duration in decimal hours.
+        data_tests:
+          - not_null
+
+      - name: is_overnight_shift
+        description: Indicates whether the shift crosses midnight.
+        data_tests:
+          - not_null
+
+      - name: base_hourly_rate
+        description: Contractual base compensation per hour.
+        data_tests:
+          - not_null
+
+      - name: peak_bonus_per_order
+        description: Contractual bonus rate per qualifying peak order.
+
+      - name: estimated_base_compensation
+        description: >
+          Estimated base compensation calculated using
+          scheduled shift hours and hourly rate.
+          Excludes peak incentives.
+        data_tests:
+          - not_null
+
+      - name: picked_up_order_count
+        description: Number of orders picked up during the shift.
+        data_tests:
+          - not_null
+
+      - name: delivered_order_count
+        description: >
+          Number of orders attributed to the shift by pickup
+          timestamp that subsequently reached delivered status.
+        data_tests:
+          - not_null
+
+      - name: deliveries_per_hour
+        description: Attributed completed deliveries per scheduled hour.
+
+      - name: has_delivery_activity
+        description: Indicates whether the shift has attributed completed deliveries.
+        data_tests:
+          - not_null
+
+  - name: int_driver_gps__sequenced
+    description: >
+      Sequences GPS observations within courier-order
+      journeys and calculates observed segment distance,
+      elapsed time, derived speed and transmission latency.
+      Maintains one record per GPS ping.
+
+    columns:
+      - name: ping_id
+        description: Unique GPS observation identifier.
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_clickstream__driver_gps_pings')
+                field: ping_id
+
+      - name: courier_id
+        description: Courier associated with the GPS observation.
+        data_tests:
+          - not_null
+
+      - name: order_id
+        description: Order associated with the GPS observation.
+
+      - name: ping_timestamp
+        description: Timestamp when the GPS observation occurred.
+        data_tests:
+          - not_null
+
+      - name: received_at
+        description: Timestamp when the observation was received.
+
+      - name: partition_date
+        description: Date extracted from the source file partition.
+
+      - name: latitude
+        description: Recorded GPS latitude.
+
+      - name: longitude
+        description: Recorded GPS longitude.
+
+      - name: speed_kmh
+        description: Speed reported by the GPS device.
+
+      - name: heading_deg
+        description: Recorded direction of movement in degrees.
+
+      - name: accuracy_m
+        description: Reported GPS positional accuracy in metres.
+
+      - name: courier_status
+        description: Courier status at the time of observation.
+
+      - name: battery_pct
+        description: Recorded device battery percentage.
+
+      - name: ping_sequence_number
+        description: Sequential observation number within a courier-order journey.
+        data_tests:
+          - not_null
+
+      - name: previous_ping_timestamp
+        description: Timestamp of the preceding GPS observation.
+
+      - name: elapsed_seconds
+        description: Seconds between consecutive observations.
+
+      - name: segment_distance_metres
+        description: Geographical distance between consecutive GPS observations.
+
+      - name: calculated_speed_kmh
+        description: Average speed derived from segment distance and elapsed time.
+
+      - name: transmission_latency_seconds
+        description: Seconds between GPS observation and receipt.
+
+      - name: has_valid_coordinates
+        description: Indicates whether both coordinates are within valid geographical bounds.
+        data_tests:
+          - not_null
+
+      - name: has_negative_latency
+        description: Indicates receipt before the recorded observation timestamp.
+        data_tests:
+          - not_null
+
+      - name: has_zero_elapsed_time
+        description: Indicates consecutive observations with identical timestamps.
+        data_tests:
+          - not_null
+
+  - name: int_driver_gps__aggregated
+    description: >
+      Aggregates sequenced GPS observations at the order grain
+      to support logistics performance, observed distance,
+      movement speed, GPS accuracy and transmission reliability
+      analysis.
+
+    columns:
+      - name: order_id
+        description: Unique tracked order identifier.
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_supabase__orders')
+                field: order_id
+
+      - name: gps_courier_count
+        description: Number of distinct couriers observed for the order.
+        data_tests:
+          - not_null
+
+      - name: gps_ping_count
+        description: Total GPS observations associated with the order.
+        data_tests:
+          - not_null
+
+      - name: gps_segment_count
+        description: Number of geographical movement segments.
+        data_tests:
+          - not_null
+
+      - name: first_gps_ping_at
+        description: Timestamp of the earliest GPS observation.
+
+      - name: last_gps_ping_at
+        description: Timestamp of the latest GPS observation.
+
+      - name: gps_tracking_duration_minutes
+        description: Duration between first and last GPS observations.
+
+      - name: observed_distance_km
+        description: Total observed geographical segment distance in kilometres.
+
+      - name: average_ping_interval_seconds
+        description: Average elapsed time between consecutive observations.
+
+      - name: maximum_ping_interval_seconds
+        description: Maximum elapsed time between consecutive observations.
+
+      - name: average_reported_speed_kmh
+        description: Average device-reported speed.
+
+      - name: maximum_reported_speed_kmh
+        description: Maximum device-reported speed.
+
+      - name: average_calculated_speed_kmh
+        description: Time-weighted average speed derived from valid movement segments.
+
+      - name: maximum_calculated_speed_kmh
+        description: Maximum speed derived from consecutive GPS observations.
+
+      - name: average_gps_accuracy_metres
+        description: Average reported GPS positional accuracy.
+
+      - name: average_transmission_latency_seconds
+        description: Average delay between GPS observation and receipt.
+
+      - name: maximum_transmission_latency_seconds
+        description: Maximum delay between GPS observation and receipt.
+
+      - name: minimum_battery_pct
+        description: Lowest recorded GPS device battery percentage.
+
+      - name: invalid_coordinate_count
+        description: Number of observations with invalid coordinates.
+
+      - name: negative_latency_count
+        description: Number of observations with negative transmission latency.
+
+      - name: zero_elapsed_time_count
+        description: Number of consecutive observations with identical timestamps.
+
+      - name: has_multiple_gps_couriers
+        description: Indicates whether multiple couriers were observed for the order.
+        data_tests:
+          - not_null
+
+      - name: has_observed_movement_segments
+        description: Indicates whether geographical movement segments were calculated.
+        data_tests:
+          - not_null
