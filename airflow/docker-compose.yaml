@@ -181,6 +181,8 @@ services:
   airflow-worker:
     <<: *airflow-common
     command: celery worker
+    group_add:
+      - "${DOCKER_GID}"
 
     volumes:
       - ${AIRFLOW_PROJ_DIR:-.}/dags:/opt/airflow/dags
@@ -194,8 +196,14 @@ services:
       - ../snowflake:/opt/snowflake:ro
        # dbt project files
       - ../dbt_cdebite:/opt/dbt_cdebite:rw
-            # dbt Snowflake private key (read-only)
+        # dbt Snowflake private key (read-only)
       - ${HOME}/.snowflake/cdebyte/dbt/cde_dbt_rsa_key.p8:/opt/dbt-secrets/cde_dbt_rsa_key.p8:ro
+        # Docker socket for PyAirbyte connector execution
+      - /var/run/docker.sock:/var/run/docker.sock
+       # Shared PyAirbyte runtime directory
+      - ${HOME}/.local/share/cdebite/pyairbyte:${HOME}/.local/share/cdebite/pyairbyte
+      # Google Sheets service account credentials (read-only)
+      - ${HOME}/.google/cdebyte/service_account.json:/opt/pyairbyte-secrets/google_service_account.json:ro
 
     healthcheck:
       # yamllint disable rule:line-length
@@ -215,6 +223,12 @@ services:
       
        # dbt Snowflake authentication
       DBT_ENV_SECRET_PRIVATE_KEY_PASSPHRASE: ${DBT_ENV_SECRET_PRIVATE_KEY_PASSPHRASE:?dbt private key passphrase is required}
+
+      # PyAirbyte runtime configuration
+      AIRBYTE_TEMP_DIR: ${HOME}/.local/share/cdebite/pyairbyte/tmp
+      AIRBYTE_PROJECT_DIR: ${HOME}/.local/share/cdebite/pyairbyte/project
+
+      AIRBYTE_LOGGING_ROOT: ${HOME}/.local/share/cdebite/pyairbyte/logs
 
 
     restart: no
