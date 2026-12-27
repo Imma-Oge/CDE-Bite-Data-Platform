@@ -62,3 +62,38 @@ jobs:
             -v "${{ github.workspace }}/tests/smoke/validate_docker_image.sh:/tmp/validate_docker_image.sh:ro" \
             cdebite-data-platform:ci \
             /tmp/validate_docker_image.sh
+
+      # Authenticate with Docker Hub only after successful
+      # CI validation on the main branch.
+      - name: Authenticate with Docker Hub
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          echo "$DOCKERHUB_TOKEN" | docker login \
+            --username "$DOCKERHUB_USERNAME" \
+            --password-stdin
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # Tag the validated image with a commit-specific tag
+      # and the latest tag for distribution.
+      - name: Tag validated Docker image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          docker tag cdebite-data-platform:ci \
+            litaoge/cdebite-data-platform:${{ github.sha }}
+
+          docker tag cdebite-data-platform:ci \
+            litaoge/cdebite-data-platform:latest
+
+      # Publish the validated image to Docker Hub.
+      - name: Publish Docker image to Docker Hub
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          docker push litaoge/cdebite-data-platform:${{ github.sha }}
+          docker push litaoge/cdebite-data-platform:latest
+
+      # Remove Docker Hub authentication after publishing.
+      - name: Log out of Docker Hub
+        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: docker logout
