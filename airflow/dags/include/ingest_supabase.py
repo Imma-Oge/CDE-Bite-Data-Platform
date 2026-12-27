@@ -14,12 +14,10 @@ from pathlib import Path
 
 import airbyte as ab
 import boto3
-
 from airbyte.caches import DuckDBCache
 from airbyte.destinations import get_destination
-from airbyte.strategies import WriteStrategy
 from airbyte.shared.state_providers import StateProviderBase
-
+from airbyte.strategies import WriteStrategy
 
 # ============================================================
 # 01. LOGGING
