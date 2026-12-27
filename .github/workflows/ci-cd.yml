@@ -51,3 +51,14 @@ jobs:
 
       - name: Verify Docker image
         run: docker image inspect cdebite-data-platform:ci
+
+      
+      # Validate the installed components, dependency consistency,
+      # packaged project files and Airflow DAG parsing.
+      - name: Run Docker image smoke tests
+        run: |
+          docker run --rm \
+            --entrypoint bash \
+            -v "${{ github.workspace }}/tests/smoke/validate_docker_image.sh:/tmp/validate_docker_image.sh:ro" \
+            cdebite-data-platform:ci \
+            /tmp/validate_docker_image.sh
