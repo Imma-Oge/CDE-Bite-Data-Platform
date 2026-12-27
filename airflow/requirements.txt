@@ -4,8 +4,15 @@ apache-airflow-providers-google==22.5.0
 apache-airflow-providers-postgres==7.0.2
 apache-airflow-providers-airbyte==6.2.0
 
-# Standard Airflow operators
+# Snowflake warehouse integration
+apache-airflow-providers-snowflake==6.17.0
+
+# Standard and SQL operators
 apache-airflow-providers-standard==1.19.0
+apache-airflow-providers-common-sql==2.1.1
+
+# Email notifications
+apache-airflow-providers-smtp==3.0.4
 
 # Data processing and serialization
 pandas==3.0.5

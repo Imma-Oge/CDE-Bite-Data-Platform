@@ -37,3 +37,19 @@ airflow/logs/
 dbt_cdebite/target/
 dbt_cdebite/logs/
 dbt_cdebite/dbt_packages/
+
+
+# Documentation assets
+images/
+README.md
+
+# Additional Python artifacts
+**/*.pyo
+**/.mypy_cache/
+**/.coverage
+
+# Potential credential files
+**/credentials.json
+**/service_account.json
+**/service-account.json
+**/secrets.json

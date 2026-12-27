@@ -85,3 +85,19 @@ RUN UV_CACHE_DIR=/tmp/pyairbyte-build-cache \
     && /opt/pyairbyte-venv/bin/python -c \
         "import airbyte; from importlib.metadata import version; print('PyAirbyte:', version('airbyte'))" \
     && rm -rf /tmp/pyairbyte-build-cache
+
+# ============================================================
+# Package application code
+# ============================================================
+
+# Airflow DAGs and ingestion scripts
+COPY --chown=airflow:0 airflow/dags/ /opt/airflow/dags/
+
+# dbt project, models, macros and tests
+COPY --chown=airflow:0 dbt_cdebite/ /opt/dbt_cdebite/
+
+# Snowflake SQL scripts
+COPY --chown=airflow:0 snowflake/ /opt/snowflake/
+
+# Allow the runtime user to write dbt-generated artifacts
+RUN chmod -R g=u /opt/dbt_cdebite

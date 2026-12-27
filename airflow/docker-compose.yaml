@@ -48,10 +48,10 @@ name: airflow
 
 x-airflow-common:
   &airflow-common
-  # In order to add custom dependencies or upgrade provider distributions you can use your extended image.
-  # Comment the image line, place your Dockerfile in the directory where you placed the docker-compose.yaml
-  # and uncomment the "build" line below, Then run `docker-compose build` to build the images.
-  #image: ${AIRFLOW_IMAGE_NAME:-apache/airflow:3.3.2}
+
+  # Custom CDE Bite application image
+  image: ${AIRFLOW_IMAGE_NAME:-cdebite-data-platform:1.0.0}
+
   build:
     context: ..
     dockerfile: airflow/Dockerfile
@@ -83,15 +83,13 @@ x-airflow-common:
     _PIP_ADDITIONAL_REQUIREMENTS: ${_PIP_ADDITIONAL_REQUIREMENTS:-}
     # The following line can be used to set a custom config file, stored in the local config folder
     AIRFLOW_CONFIG: '/opt/airflow/config/airflow.cfg'
-  volumes:
-    - ${AIRFLOW_PROJ_DIR:-.}/dags:/opt/airflow/dags
-    - ${AIRFLOW_PROJ_DIR:-.}/logs:/opt/airflow/logs
-    - ${AIRFLOW_PROJ_DIR:-.}/config:/opt/airflow/config
-    - ${AIRFLOW_PROJ_DIR:-.}/plugins:/opt/airflow/plugins
 
-       # Snowflake SQL files
-    - ../snowflake:/opt/snowflake:ro
-  
+  volumes:
+    # Airflow runtime logs
+    - ${AIRFLOW_PROJ_DIR:-.}/logs:/opt/airflow/logs
+
+    # Airflow runtime configuration
+    - ${AIRFLOW_PROJ_DIR:-.}/config:/opt/airflow/config
 
   user: "${AIRFLOW_UID:-50000}:0"
   depends_on:
@@ -185,23 +183,26 @@ services:
       - "${DOCKER_GID}"
 
     volumes:
-      - ${AIRFLOW_PROJ_DIR:-.}/dags:/opt/airflow/dags
+      # Airflow runtime logs and configuration
       - ${AIRFLOW_PROJ_DIR:-.}/logs:/opt/airflow/logs
       - ${AIRFLOW_PROJ_DIR:-.}/config:/opt/airflow/config
-      - ${AIRFLOW_PROJ_DIR:-.}/plugins:/opt/airflow/plugins
-      - ${AIRFLOW_PROJ_DIR:-.}/scripts:/opt/airflow/scripts:ro
+
+      # AWS credentials and configuration
       - ${HOME}/.aws/credentials:/home/airflow/.aws/credentials:ro
       - ${HOME}/.aws/config:/home/airflow/.aws/config:ro
-        # Snowflake SQL files
-      - ../snowflake:/opt/snowflake:ro
-       # dbt project files
-      - ../dbt_cdebite:/opt/dbt_cdebite:rw
-        # dbt Snowflake private key (read-only)
+
+      # dbt runtime profile
+      - ../dbt_cdebite/profiles.yml:/opt/dbt_cdebite/profiles.yml:ro
+
+      # dbt Snowflake private key (read-only)
       - ${HOME}/.snowflake/cdebyte/dbt/cde_dbt_rsa_key.p8:/opt/dbt-secrets/cde_dbt_rsa_key.p8:ro
-        # Docker socket for PyAirbyte connector execution
+
+      # Docker socket for PyAirbyte connector execution
       - /var/run/docker.sock:/var/run/docker.sock
-       # Shared PyAirbyte runtime directory
+
+      # Persistent PyAirbyte runtime and state directory
       - ${HOME}/.local/share/cdebite/pyairbyte:${HOME}/.local/share/cdebite/pyairbyte
+
       # Google Sheets service account credentials (read-only)
       - ${HOME}/.google/cdebyte/service_account.json:/opt/pyairbyte-secrets/google_service_account.json:ro
 
