@@ -32,3 +32,22 @@ jobs:
 
       - name: Run Python linting checks
         run: ruff check --config ruff.toml airflow/
+
+  docker-build:
+    name: Docker Build Validation
+    runs-on: ubuntu-latest
+    needs: lint
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: |
+          docker build \
+            -f airflow/Dockerfile \
+            -t cdebite-data-platform:ci \
+            .
+
+      - name: Verify Docker image
+        run: docker image inspect cdebite-data-platform:ci
