@@ -8,20 +8,13 @@ state or intermediate business data caching.
 
 import argparse
 import logging
-
 from pathlib import Path
 
 import airbyte as ab
 import boto3
-
 from airbyte.destinations import get_destination
 from airbyte.strategies import WriteStrategy
-
-from source_config import (
-    GOOGLE_SPREADSHEETS,
-    S3_BUCKET_NAME
-)
-
+from source_config import GOOGLE_SPREADSHEETS, S3_BUCKET_NAME
 
 # ============================================================
 # 01. LOGGING

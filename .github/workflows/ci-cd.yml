@@ -1,0 +1,99 @@
+name: CDEBite Data Platform CI/CD
+
+on:
+  push:
+    branches:
+      - main
+      - 'feature/**'
+
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Python Code Validation
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Ruff
+        run: pip install ruff==0.17.8
+
+      - name: Run Python linting checks
+        run: ruff check --config ruff.toml airflow/
+
+  docker-build:
+    name: Docker Build Validation
+    runs-on: ubuntu-latest
+    needs: lint
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: |
+          docker build \
+            -f airflow/Dockerfile \
+            -t cdebite-data-platform:ci \
+            .
+
+      - name: Verify Docker image
+        run: docker image inspect cdebite-data-platform:ci
+
+      
+      # Validate the installed components, dependency consistency,
+      # packaged project files and Airflow DAG parsing.
+      - name: Run Docker image smoke tests
+        run: |
+          docker run --rm \
+            --entrypoint bash \
+            -v "${{ github.workspace }}/tests/smoke/validate_docker_image.sh:/tmp/validate_docker_image.sh:ro" \
+            cdebite-data-platform:ci \
+            /tmp/validate_docker_image.sh
+
+      # Authenticate with Docker Hub only after successful
+      # CI validation on the main branch.
+      - name: Authenticate with Docker Hub
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          echo "$DOCKERHUB_TOKEN" | docker login \
+            --username "$DOCKERHUB_USERNAME" \
+            --password-stdin
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # Tag the validated image with a commit-specific tag
+      # and the latest tag for distribution.
+      - name: Tag validated Docker image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          docker tag cdebite-data-platform:ci \
+            litaoge/cdebite-data-platform:${{ github.sha }}
+
+          docker tag cdebite-data-platform:ci \
+            litaoge/cdebite-data-platform:latest
+
+      # Publish the validated image to Docker Hub.
+      - name: Publish Docker image to Docker Hub
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          docker push litaoge/cdebite-data-platform:${{ github.sha }}
+          docker push litaoge/cdebite-data-platform:latest
+
+      # Remove Docker Hub authentication after publishing.
+      - name: Log out of Docker Hub
+        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: docker logout

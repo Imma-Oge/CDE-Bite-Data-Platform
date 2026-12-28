@@ -7,18 +7,14 @@ transformations and email notifications.
 """
 
 import pendulum
-
-from airflow.sdk import DAG, TaskGroup
-
+from airflow.providers.common.sql.operators.sql import SQLExecuteQueryOperator
+from airflow.providers.smtp.notifications.smtp import SmtpNotifier
+from airflow.providers.smtp.operators.smtp import EmailOperator
 from airflow.providers.standard.operators.bash import BashOperator
 from airflow.providers.standard.operators.empty import EmptyOperator
 from airflow.providers.standard.operators.python import BranchPythonOperator
-from airflow.providers.common.sql.operators.sql import SQLExecuteQueryOperator
-from airflow.providers.smtp.operators.smtp import EmailOperator
-from airflow.providers.smtp.notifications.smtp import SmtpNotifier
-
+from airflow.sdk import DAG, TaskGroup
 from airflow.timetables.trigger import CronTriggerTimetable
-
 
 # ============================================================
 # 01. RUNTIME CONFIGURATION

@@ -1,3 +1,4 @@
+
 """
 Detect business data changes in the S3 data lake.
 
@@ -11,20 +12,17 @@ import hashlib
 import json
 import os
 import tempfile
-
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import boto3
 import pyarrow.parquet as pq
-
 from source_config import (
     GOOGLE_SPREADSHEETS,
-    POSTGRES_TABLES,
     POSTGRES_SCHEMA,
-    S3_BUCKET_NAME
+    POSTGRES_TABLES,
+    S3_BUCKET_NAME,
 )
-
 
 # ============================================================
 # 01. CONFIGURATION
@@ -68,14 +66,12 @@ def as_utc(value):
         raise ValueError("Required incremental timestamp is null")
 
     if not isinstance(value, datetime):
-        value = datetime.fromisoformat(
-            str(value).replace("Z", "+00:00")
-        )
+        value = datetime.fromisoformat(str(value))
 
     if value.tzinfo is None:
-        value = value.replace(tzinfo=timezone.utc)
+        value = value.replace(tzinfo=UTC)
 
-    return value.astimezone(timezone.utc)
+    return value.astimezone(UTC)
 
 
 # ============================================================
@@ -143,7 +139,7 @@ def snapshot_fingerprint(files):
 
         # Airbyte naming pattern:
         # YYYY_MM_DD_EPOCH_PART.parquet
-        batch_name, part = filename.rsplit("_", 1)
+        batch_name, _part = filename.rsplit("_", 1)
 
         epoch = int(batch_name.rsplit("_", 1)[1])
 
@@ -435,7 +431,9 @@ def commit(target, run_id):
 
     directory = get_state_directory(target)
 
-    pending = read_json(directory / "pending.json")
+    pending = read_json(
+        directory / "pending.json"
+    )
 
     if pending.get("run_id") != run_id:
         raise RuntimeError(
