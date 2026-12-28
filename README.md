@@ -49,48 +49,7 @@ I followed an **ELT (Extract, Load, Transform)** approach. Rather than cleaning 
 
 This allows me to retain the original data for investigation or reprocessing if something goes wrong downstream.
 
-```mermaid
-flowchart LR
-    subgraph Sources["Source systems"]
-        PG["Supabase PostgreSQL<br/>6 tables"]
-        GS["Private Google Sheets<br/>4 trackers"]
-        S3SRC["Source S3<br/>2 Parquet streams"]
-    end
-    subgraph Ingestion["Ingestion"]
-        PA["PyAirbyte<br/>Postgres connector"]
-        PS["PyAirbyte<br/>Sheets connector"]
-        CLI["AWS CLI<br/>s3 sync"]
-    end
-    PG --> PA
-    GS --> PS
-    S3SRC --> CLI
-    PA --> LAKE["Amazon S3 data lake<br/>Raw Parquet"]
-    PS --> LAKE
-    CLI --> LAKE
-    PA <-->|"Incremental checkpoints"| STATE["Persistent DuckDB state"]
-    LAKE --> CHANGE{"Business data changed?"}
-    CHANGE -->|"Yes"| COPY["Snowflake external stages<br/>COPY INTO"]
-    CHANGE -->|"No"| SKIP["Skip RAW and dbt<br/>Notify"]
-    COPY --> RAW["RAW"]
-    subgraph DBT["dbt Core on Snowflake"]
-        STG["STAGING<br/>Standardized views"]
-        INT["INTERMEDIATE<br/>Business logic views"]
-        MART["MARTS<br/>5 facts + 5 dimensions"]
-        STG --> INT --> MART
-    end
-    RAW --> STG
-    MART --> BASE["Commit processing baseline"]
-    BASE --> EMAIL["Success notification"]
-    MART --> BI["Analytics / BI / ML"]
-    AF["Apache Airflow<br/>Schedule, dependencies, monitoring"] -.-> Ingestion
-    AF -.-> CHANGE
-    AF -.-> COPY
-    AF -.-> DBT
-    TF["Terraform<br/>Infrastructure definitions"] -.-> LAKE
-    TF -.-> COPY
-    CI["GitHub Actions<br/>Lint, build, smoke test"] --> HUB["Docker Hub<br/>Validated runtime image"]
-    HUB -.-> AF
-```
+![Architecture Diagram](images/cdebite_arch_diagram.png)
 
 The diagram shows the journey of the data from the three sources to the final analytical tables. Airflow coordinates the process, but the individual tools perform the actual extraction, loading and transformation.
 
